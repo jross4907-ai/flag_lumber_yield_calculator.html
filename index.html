@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Flag Lumber Yield &amp; Cost</title>
+<style>
+  :root, [data-theme="light"] {
+    --bg: #f3efe7; --card: #ffffff; --card2: #faf8f4; --text: #1c1917; --muted: #57534e; --faint: #78716c;
+    --line: #e4ded3; --line2: #d6cfc2;
+    --accent: #b45309; --accent-ink: #ffffff; --accent-soft: #fdf1dc; --accent-line: #f0c98a;
+    --good: #047857; --good-soft: #e3f6ee; --good-line: #9fdcc2;
+    --bad: #b91c1c; --bad-soft: #fdeaea; --bad-line: #f3b4b4;
+    --info-soft: #eef2f7; --info-line: #cfd8e3;
+    --wood: #e8c890; --wood-edge: #a87a3c; --piece: #f2b15a; --piece-edge: #9a5d12; --piece-txt: #4a2a05;
+    --off: #8fdcb9; --off-edge: #2f8a62; --off-txt: #0f3d2a; --trim: #c9c1b4; --scrap: #ddd6ca; --kerf: #7c5a2e;
+    --shadow: 0 1px 2px rgba(60,40,10,.06), 0 4px 14px rgba(60,40,10,.06);
+  }
+  [data-theme="dark"] {
+    --bg: #111317; --card: #1a1d23; --card2: #20242b; --text: #f5f5f4; --muted: #c4bfb8; --faint: #9a948c;
+    --line: #2d3139; --line2: #3a3f48;
+    --accent: #f59e0b; --accent-ink: #1a1205; --accent-soft: #2d2412; --accent-line: #7a5512;
+    --good: #34d399; --good-soft: #12271f; --good-line: #1f5a43;
+    --bad: #f87171; --bad-soft: #2c1517; --bad-line: #6b2a2e;
+    --info-soft: #1d222a; --info-line: #333a45;
+    --wood: #5c4626; --wood-edge: #8a6a3a; --piece: #d98e2b; --piece-edge: #f6c57a; --piece-txt: #1f1203;
+    --off: #2fa676; --off-edge: #7ee2b8; --off-txt: #04160e; --trim: #3a352e; --scrap: #2b2924; --kerf: #111317;
+    --shadow: 0 1px 2px rgba(0,0,0,.3);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  .num { font-variant-numeric: tabular-nums; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  h1, h2, h3 { margin: 0; line-height: 1.2; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+
+  /* Header */
+  header { background: var(--card); border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo { width: 40px; height: 40px; border-radius: 10px; background: var(--accent); display: grid; place-items: center; color: var(--accent-ink); flex-shrink: 0; }
+  .brand h1 { font-size: 19px; font-weight: 800; }
+  .brand p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  .hdr-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .saved { font-size: 12px; color: var(--faint); margin-right: 4px; transition: color .2s; }
+  .saved.flash { color: var(--good); }
+
+  .btn { border: 1px solid var(--line2); background: var(--card); padding: 8px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { border-color: var(--faint); }
+  .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn-primary:hover { filter: brightness(1.06); border-color: var(--accent); }
+  .btn-good { background: var(--good); color: #fff; border-color: var(--good); }
+  [data-theme="dark"] .btn-good { color: #04160e; }
+  .btn-sm { padding: 6px 11px; font-size: 13px; border-radius: 8px; }
+
+  /* Summary hero */
+  .hero { margin: 20px 0 18px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+  .hero-main { display: grid; grid-template-columns: 1fr auto; gap: 18px; padding: 20px 24px; align-items: center; }
+  .hero-label { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .hero-buy { font-size: clamp(24px, 3.4vw, 34px); font-weight: 800; margin-top: 4px; letter-spacing: -.01em; }
+  .hero-buy .qty { color: var(--accent); }
+  .hero-sub { margin-top: 6px; font-size: 15px; color: var(--muted); }
+  .hero-sub b { color: var(--text); }
+  .hero-cost { text-align: right; }
+  .hero-cost .big { font-size: clamp(30px, 4.4vw, 44px); font-weight: 800; letter-spacing: -.02em; }
+  .hero-cost .small { font-size: 14px; color: var(--muted); }
+  .hero-row { border-top: 1px solid var(--line); padding: 12px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; }
+  .hero-row.good { background: var(--good-soft); }
+  .hero-row.ok { background: var(--card2); color: var(--muted); }
+  .hero-row.warn { background: var(--accent-soft); }
+  .hero-row.bad { background: var(--bad-soft); color: var(--bad); }
+  .hero-row .ico { font-size: 18px; line-height: 1; }
+  .hero-row .grow { flex: 1; min-width: 220px; }
+
+  /* Layout */
+  .layout { display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start; padding-bottom: 40px; }
+  .layout > * { min-width: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+  .card + .card { margin-top: 14px; }
+  .card-h { display: flex; align-items: center; gap: 10px; padding: 14px 18px 0; }
+  .step { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); font-size: 13px; font-weight: 800; display: grid; place-items: center; flex-shrink: 0; }
+  .card-h h2 { font-size: 16px; font-weight: 700; }
+  .card-h .meta { margin-left: auto; font-size: 13px; color: var(--muted); }
+  .card-b { padding: 12px 18px 18px; }
+  .lbl { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 12px 0 6px; }
+  .lbl:first-child { margin-top: 0; }
+  .hint { font-size: 12.5px; color: var(--faint); margin-top: 5px; }
+
+  .field { width: 100%; padding: 9px 11px; border-radius: 9px; border: 1px solid var(--line2); background: var(--card2); font-size: 15px; font-weight: 600; }
+  .field:focus, .seg button:focus-visible, .chip:focus-visible, .btn:focus-visible { outline: 3px solid var(--accent-line); outline-offset: 1px; border-color: var(--accent); }
+  .field.invalid { border-color: var(--bad); background: var(--bad-soft); }
+  select.field { cursor: pointer; }
+  .money { position: relative; }
+  .money span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--faint); font-weight: 700; }
+  .money .field { padding-left: 26px; font-size: 18px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid2 .lbl { margin-top: 0; }
+  .flags { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .flag-opt { text-align: left; border: 1.5px solid var(--line); background: var(--card2); border-radius: 10px; padding: 9px 11px; }
+  .flag-opt b { display: block; font-size: 15px; }
+  .flag-opt small { color: var(--muted); font-size: 12.5px; }
+  .flag-opt:hover { border-color: var(--line2); }
+  .flag-opt.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { border: 1.5px solid var(--line2); background: var(--card2); border-radius: 9px; padding: 7px 11px; font-size: 14px; font-weight: 600; }
+  .chip:hover { border-color: var(--faint); }
+  .chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .chips .field { width: 84px; padding: 7px 9px; font-size: 14px; }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr 1fr; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+  .seg button { border: 0; background: transparent; padding: 8px; border-radius: 8px; font-weight: 600; font-size: 14px; color: var(--muted); }
+  .seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  .stepper { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+  .stepper .lbl { margin: 0; flex: 1; }
+  .stepper button { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line2); background: var(--card2); font-size: 20px; font-weight: 700; }
+  .stepper input { width: 70px; text-align: center; font-size: 20px; font-weight: 800; padding: 6px; }
+
+  .oline { display: grid; grid-template-columns: 26px 1fr 70px 30px; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .oline .field { padding: 7px 8px; font-size: 14px; }
+  .oline input.field { text-align: center; font-weight: 800; }
+  .swatch { width: 26px; height: 26px; border-radius: 7px; border: 1.5px solid; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: #1c1917; }
+  .mini { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line2); background: var(--card2); font-weight: 700; font-size: 16px; padding: 0; }
+  .mini.del { border-color: transparent; background: none; color: var(--faint); width: 30px; }
+  .mini.del:hover { color: var(--bad); }
+  .order-total { font-size: 13.5px; color: var(--muted); margin-top: 10px; }
+  .econ { width: 92px; padding: 6px 8px; font-size: 14px; }
+  .money .econ { padding-left: 22px; font-size: 14px; }
+  td .money span { left: 9px; }
+  #layoutPick { margin-bottom: 10px; }
+  details.card > summary { list-style: none; cursor: pointer; padding-bottom: 14px; }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card[open] > summary { padding-bottom: 0; }
+  .chev { transition: transform .2s; color: var(--faint); }
+  details[open] .chev { transform: rotate(180deg); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); padding: 0 12px; overflow-x: auto; }
+  .tab { border: 0; background: none; padding: 14px 14px 12px; font-size: 15px; font-weight: 700; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+  .tab:hover { color: var(--text); }
+  .tab.on { color: var(--text); border-bottom-color: var(--accent); }
+  .tab .pill { font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 99px; background: var(--good-soft); color: var(--good); margin-left: 5px; }
+  .panel { padding: 20px; }
+  .panel[hidden] { display: none; }
+
+  /* Cut plan */
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+  .fact { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .fact .k { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .fact .v { font-size: 20px; font-weight: 800; margin-top: 2px; }
+  .fact .s { font-size: 12.5px; color: var(--faint); }
+  .diagram-wrap { border: 1px solid var(--line); border-radius: 12px; background: var(--card2); padding: 10px; overflow-x: auto; }
+  .diagram-wrap svg { display: block; width: 100%; min-width: 620px; height: auto; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); margin: 10px 2px 0; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; border: 1px solid; }
+  .steps { list-style: none; padding: 0; margin: 20px 0 0; counter-reset: s; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .steps li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: var(--card); font-weight: 800; font-size: 14px; display: grid; place-items: center; }
+  .steps b { font-size: 15.5px; }
+  .steps p { margin: 3px 0 0; color: var(--muted); font-size: 14px; }
+  .steps .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 6px; margin-left: 6px; vertical-align: 1px; }
+  .tag-off { background: var(--good-soft); color: var(--good); }
+  .tag-opt { background: var(--info-soft); color: var(--muted); }
+  .sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .sec-h h3 { font-size: 17px; }
+  .sec-h .muted { color: var(--muted); font-size: 13.5px; }
+
+  /* Compare */
+  .ctable { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  .ctable th { text-align: left; font-size: 12.5px; color: var(--muted); font-weight: 700; padding: 8px 8px; border-bottom: 1px solid var(--line2); white-space: nowrap; }
+  .ctable td { padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .ctable tr.sel td { background: var(--accent-soft); }
+  .ctable tr.best td { background: var(--good-soft); }
+  .ctable tr.na td { color: var(--faint); }
+  .ctable .r { text-align: right; }
+  .ctable .bname { font-weight: 700; white-space: nowrap; }
+  .ctable .badge { font-size: 11.5px; font-weight: 800; padding: 2px 7px; border-radius: 6px; margin-left: 6px; white-space: nowrap; }
+  .badge-best { background: var(--good); color: #fff; }
+  [data-theme="dark"] .badge-best { color: #04160e; }
+  .badge-sel { background: var(--accent); color: var(--accent-ink); }
+  .ctable .price { width: 82px; padding: 5px 7px; font-size: 14px; }
+  .bar { height: 8px; border-radius: 4px; background: var(--line); min-width: 60px; position: relative; overflow: hidden; }
+  .bar > span { position: absolute; inset: 0 auto 0 0; background: var(--faint); border-radius: 4px; }
+  tr.best .bar > span { background: var(--good); }
+  tr.sel .bar > span { background: var(--accent); }
+  .save { color: var(--good); font-weight: 700; }
+  .more { color: var(--bad); font-weight: 600; }
+  .table-scroll { overflow-x: auto; }
+
+  /* Offcuts */
+  .callout { border-radius: 12px; padding: 16px 18px; border: 1px solid; }
+  .callout.good { background: var(--good-soft); border-color: var(--good-line); }
+  .callout.neutral { background: var(--card2); border-color: var(--line); }
+  .callout h3 { font-size: 19px; }
+  .callout p { margin: 6px 0 0; color: var(--muted); }
+  .kv { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 14.5px; }
+  .kv td { padding: 9px 4px; border-bottom: 1px solid var(--line); }
+  .kv td:last-child { text-align: right; font-weight: 700; }
+  .kv td small { color: var(--faint); font-weight: 400; }
+
+  /* Diagram classes */
+  .d-board { fill: var(--wood); stroke: var(--wood-edge); stroke-width: 1.5; }
+  .d-trim { fill: var(--trim); }
+  .d-piece { fill: var(--piece); stroke: var(--piece-edge); stroke-width: 1; }
+  .d-off { fill: var(--off); stroke: var(--off-edge); stroke-width: 1; }
+  .d-scrap { fill: url(#hatch); }
+  .d-hatch-bg { fill: var(--scrap); }
+  .d-hatch-line { stroke: var(--trim); stroke-width: 2; }
+  .d-pnum { fill: var(--piece-txt); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+  .d-onum { fill: var(--off-txt); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+  .d-txt { fill: var(--muted); font-size: 17px; }
+  .d-txt-b { fill: var(--text); font-size: 18px; font-weight: 700; }
+  .d-dim { stroke: var(--faint); stroke-width: 1.2; fill: none; }
+  .d-dim-off { stroke: var(--good); }
+  .d-txt-off { fill: var(--good); font-size: 18px; font-weight: 700; }
+
+  #printSheet { display: none; }
+
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+    .facts { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding: 0 12px; }
+    .hero-main { grid-template-columns: 1fr; padding: 16px; }
+    .hero-cost { text-align: left; }
+    .hero-row { padding: 12px 16px; }
+    .panel { padding: 14px; }
+    .brand p { display: none; }
+    .ctable .hide-sm { display: none; }
+  }
+
+  /* Print: only the cut sheet */
+  @media print {
+    @page { margin: 12mm; }
+    body { background: #fff; }
+    body > *:not(#printSheet) { display: none !important; }
+    #printSheet { display: block; }
+  }
+  #printSheet {
+    --bg:#fff; --card:#fff; --card2:#fff; --text:#000; --muted:#333; --faint:#555; --line:#bbb; --line2:#888; --good:#1a6b45; --accent:#000;
+    --wood:#f3e2c0; --wood-edge:#7a5a2a; --piece:#f6c98a; --piece-edge:#6b4310; --piece-txt:#000;
+    --off:#bfe8d4; --off-edge:#2b6e50; --off-txt:#000; --trim:#c8c8c8; --scrap:#eee; --kerf:#555;
+    color: #000; font: 12pt/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  #printSheet h1 { font-size: 20pt; margin-bottom: 2pt; }
+  #printSheet .p-sub { color: #444; margin-bottom: 10pt; }
+  #printSheet .p-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt 24pt; border: 1.5pt solid #000; padding: 8pt 10pt; margin-bottom: 12pt; }
+  #printSheet .p-grid div span { color: #444; }
+  #printSheet h2 { font-size: 13pt; margin: 14pt 0 6pt; border-bottom: 1pt solid #000; padding-bottom: 2pt; }
+  #printSheet ol { margin: 0; padding: 0; list-style: none; }
+  #printSheet li { display: grid; grid-template-columns: 18pt 1fr; gap: 6pt; padding: 5pt 0; border-bottom: .5pt solid #bbb; break-inside: avoid; }
+  #printSheet .box { width: 12pt; height: 12pt; border: 1.2pt solid #000; margin-top: 2pt; }
+  #printSheet li p { margin: 1pt 0 0; color: #333; font-size: 11pt; }
+  #printSheet svg { width: 100%; height: auto; }
+  #printSheet .boards { display: flex; flex-wrap: wrap; gap: 6pt 14pt; }
+  #printSheet .boards span { display: inline-flex; align-items: center; gap: 4pt; }
+  #printSheet .notes { height: 60pt; border: .5pt solid #888; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 21V4"/><path d="M4 4h14l-2.5 4L18 12H4"/></svg>
+      </div>
+      <div>
+        <h1>Flag Lumber Yield &amp; Cost</h1>
+        <p>What to buy, how to cut it, and what it costs</p>
+      </div>
+    </div>
+    <div class="hdr-actions">
+      <span class="saved" id="savedText">Saved in this browser</span>
+      <button class="btn btn-sm" id="themeBtn" type="button" title="Switch light / dark">◐ <span id="themeLabel">Dark</span></button>
+      <button class="btn btn-sm" id="resetBtn" type="button">Reset</button>
+      <button class="btn btn-primary" id="printBtn" type="button">🖨 Print cut list</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- ===== Answer first ===== -->
+  <section class="hero" aria-live="polite">
+    <div class="hero-main">
+      <div>
+        <div class="hero-label" id="heroLabel">Shopping list</div>
+        <div class="hero-buy" id="heroBuy">—</div>
+        <div class="hero-sub" id="heroSub"></div>
+      </div>
+      <div class="hero-cost">
+        <div class="big num" id="heroCost">—</div>
+        <div class="small num" id="heroCostSub"></div>
+      </div>
+    </div>
+    <div id="heroRows"></div>
+  </section>
+
+  <div class="layout">
+    <!-- ===== Inputs ===== -->
+    <aside>
+      <div class="card" id="flagCard">
+        <div class="card-h"><span class="step">1</span><h2>Flag</h2><span class="meta" id="flagMeta"></span></div>
+        <div class="card-b">
+          <div class="flags" id="flagOpts"></div>
+          <label class="lbl" style="margin-top:14px">Stripe size <span style="font-weight:400;color:var(--faint)">— fractions OK, e.g. 1-1/8</span></label>
+          <div class="grid2">
+            <div><label class="lbl" for="stripeLength">Length</label><input class="field num" id="stripeLength" data-inch="stripeLength" data-min="1" autocomplete="off" /></div>
+            <div><label class="lbl" for="stripesPerFlag">Stripes per flag</label><input class="field num" id="stripesPerFlag" inputmode="numeric" autocomplete="off" /></div>
+            <div><label class="lbl" for="stripeWidth">Width</label><input class="field num" id="stripeWidth" data-inch="stripeWidth" data-min="0.25" autocomplete="off" /></div>
+            <div><label class="lbl" for="stripeThickness">Thickness</label><input class="field num" id="stripeThickness" data-inch="stripeThickness" data-min="0.25" autocomplete="off" /></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span class="step">2</span><h2 id="qtyCardTitle">How many</h2></div>
+        <div class="card-b">
+          <div class="seg" role="tablist">
+            <button type="button" data-plan="flags">Build flags</button>
+            <button type="button" data-plan="boards">Use my boards</button>
+            <button type="button" data-plan="order">Mixed order</button>
+          </div>
+          <div id="orderBox" style="margin-top:12px" hidden>
+            <div id="orderLines"></div>
+            <button type="button" class="btn btn-sm" id="addLine">+ Add a flag size</button>
+            <div class="order-total" id="orderTotal"></div>
+          </div>
+          <div class="stepper" id="singleQty">
+            <label class="lbl" for="qty" id="qtyLabel">Flags to build</label>
+            <button type="button" id="qtyMinus" aria-label="Decrease">−</button>
+            <input class="field num" id="qty" inputmode="numeric" autocomplete="off" />
+            <button type="button" id="qtyPlus" aria-label="Increase">+</button>
+          </div>
+          <div class="hint" id="qtyHint"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><span class="step">3</span><h2>Lumber &amp; price</h2></div>
+        <div class="card-b">
+          <label class="lbl" for="lumberKey">Board size</label>
+          <select class="field" id="lumberKey"></select>
+          <div id="customDims" class="grid2" style="margin-top:10px" hidden>
+            <div><label class="lbl" for="actualThickness">Actual thickness</label><input class="field num" id="actualThickness" data-inch="actualThickness" data-min="0.25" autocomplete="off" /></div>
+            <div><label class="lbl" for="actualWidth">Actual width</label><input class="field num" id="actualWidth" data-inch="actualWidth" data-min="1" autocomplete="off" /></div>
+          </div>
+          <label class="lbl">Board length</label>
+          <div class="chips" id="lenChips">
+            <button type="button" class="chip" data-len="96">8 ft</button>
+            <button type="button" class="chip" data-len="120">10 ft</button>
+            <button type="button" class="chip" data-len="144">12 ft</button>
+            <button type="button" class="chip" data-len="custom">Other</button>
+          </div>
+          <div id="customLenRow" style="margin-top:8px" hidden>
+            <input class="field num" id="boardLength" data-inch="boardLength" data-min="12" style="width:140px" autocomplete="off" /> <span class="hint">inches</span>
+          </div>
+          <label class="lbl" for="price">Price per board <span style="font-weight:400;color:var(--faint)" id="priceFor"></span></label>
+          <div class="money"><span>$</span><input class="field num" id="price" inputmode="decimal" autocomplete="off" /></div>
+          <div class="hint">Each board size &amp; length remembers its own price. Edit all prices on the <b>Compare boards</b> tab.</div>
+        </div>
+      </div>
+
+      <details class="card" id="shopCard">
+        <summary class="card-h"><span class="step">4</span><h2>Saw &amp; trim settings</h2><span class="meta" id="shopMeta"></span>
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>
+        </summary>
+        <div class="card-b">
+          <label class="lbl">Blade kerf (rip)</label>
+          <div class="chips" data-chipfor="ripKerf">
+            <button type="button" class="chip" data-v="0.09375">Thin 3/32"</button>
+            <button type="button" class="chip" data-v="0.125">Full 1/8"</button>
+            <input class="field num" id="ripKerf" data-inch="ripKerf" data-min="0" data-max="0.5" autocomplete="off" aria-label="Custom rip kerf" />
+          </div>
+          <label class="lbl">Rounded-edge trim, each side</label>
+          <div class="chips" data-chipfor="edgeTrimPerSide">
+            <button type="button" class="chip" data-v="0">None</button>
+            <button type="button" class="chip" data-v="0.125">1/8"</button>
+            <button type="button" class="chip" data-v="0.1875">3/16"</button>
+            <button type="button" class="chip" data-v="0.25">1/4"</button>
+            <input class="field num" id="edgeTrimPerSide" data-inch="edgeTrimPerSide" data-min="0" data-max="2" autocomplete="off" aria-label="Custom edge trim" />
+          </div>
+          <div class="grid2" style="margin-top:12px">
+            <div><label class="lbl" for="endTrimPerEnd">End trim, each end</label><input class="field num" id="endTrimPerEnd" data-inch="endTrimPerEnd" data-min="0" data-max="12" autocomplete="off" /></div>
+            <div><label class="lbl" for="crossKerf">Crosscut kerf</label><input class="field num" id="crossKerf" data-inch="crossKerf" data-min="0" data-max="0.5" autocomplete="off" /></div>
+          </div>
+          <div class="hint">End trim squares up checked or rough board ends.</div>
+        </div>
+      </details>
+    </aside>
+
+    <!-- ===== Results ===== -->
+    <main class="card">
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab" data-tab="plan">Cut plan</button>
+        <button type="button" class="tab" data-tab="compare">Compare boards</button>
+        <button type="button" class="tab" data-tab="offcuts">Offcuts<span class="pill" id="offPill" hidden></span></button>
+        <button type="button" class="tab" data-tab="profit">Profit</button>
+      </nav>
+
+      <div class="panel" id="panel-plan">
+        <div class="facts" id="facts"></div>
+        <div class="chips" id="layoutPick" hidden></div>
+        <div class="sec-h"><h3 id="diagramTitle">One board, top view</h3><span class="muted" id="diagramNote"></span></div>
+        <div class="diagram-wrap"><svg id="diagram" role="img" aria-label="Cut diagram"></svg></div>
+        <div class="legend" id="legend">
+          <span><i style="background:var(--piece);border-color:var(--piece-edge)"></i>Flag stripe</span>
+          <span><i style="background:var(--off);border-color:var(--off-edge)"></i>Bonus stripe from offcut</span>
+          <span><i style="background:var(--trim);border-color:var(--trim)"></i>Trimmed off</span>
+          <span><i style="background:var(--scrap);border-color:var(--line2)"></i>Scrap</span>
+        </div>
+        <div class="sec-h" style="margin-top:22px"><h3>Cutting steps</h3><span class="muted" id="stepsNote">Same for every board</span></div>
+        <ol class="steps" id="steps"></ol>
+      </div>
+
+      <div class="panel" id="panel-compare" hidden>
+        <div class="sec-h">
+          <div><h3 id="cmpTitle">Every board, cheapest first</h3><div class="muted" id="cmpSub"></div></div>
+          <div class="chips" id="cmpGroup">
+            <button type="button" class="chip" data-g="2x">2× lumber</button>
+            <button type="button" class="chip" data-g="1x">1× lumber</button>
+            <button type="button" class="chip" data-g="all">All</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="ctable">
+            <thead><tr>
+              <th>Board</th><th>Price each</th><th class="r hide-sm">Stripes / board</th><th class="r">Boards</th>
+              <th class="r" id="cmpCostHead">Total</th><th class="hide-sm" style="width:18%"></th><th class="r">vs. yours</th>
+            </tr></thead>
+            <tbody id="cmpBody"></tbody>
+          </table>
+        </div>
+        <div class="hint" style="margin-top:10px">Click a board name to switch to it. Prices save automatically.</div>
+      </div>
+
+      <div class="panel" id="panel-offcuts" hidden>
+        <div class="sec-h">
+          <h3>Bonus stripes from leftovers</h3>
+          <label class="muted">Use offcuts for:
+            <select class="field" id="offcutTargetMode" style="width:auto;display:inline-block;padding:6px 9px;font-size:14px;margin-left:6px"></select>
+          </label>
+        </div>
+        <div id="offcutBody"></div>
+      </div>
+
+      <div class="panel" id="panel-profit" hidden>
+        <div id="profitBody"></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="printSheet"></div>
+<script>
+// =========================================================================
+// DATA
+// =========================================================================
+const STORAGE_KEY = 'flag_lumber_calc_v6';
+const LEGACY_STORAGE_KEYS = ['flag_lumber_calc_v5', 'flag_lumber_calc_v4', 'flag_lumber_calc_v3'];
+
+const FLAG_PRESETS = {
+  '17x9.5':  { key: '17x9.5',  name: '17" × 9.5" Mini',      short: '17 × 9½',   size: 'Mini',   length: 17,   width: 0.73, thickness: 0.75, stripes: 13 },
+  '25x13':   { key: '25x13',   name: '25" × 13" Medium',     short: '25 × 13',   size: 'Medium', length: 25,   width: 1.0,  thickness: 1.0,  stripes: 13 },
+  '37x19.5': { key: '37x19.5', name: '37" × 19.5" Standard', short: '37 × 19½',  size: 'Standard', length: 37, width: 1.5,  thickness: 1.5,  stripes: 13 },
+  '49.4x26': { key: '49.4x26', name: '49.4" × 26" Large',    short: '49.4 × 26', size: 'Large',  length: 49.4, width: 2.0,  thickness: 1.5,  stripes: 13 },
+  '60x36':   { key: '60x36',   name: '60" × 36" Giant',      short: '60 × 36',   size: "Giant (5'×3')", length: 60, width: 2.77, thickness: 1.5, stripes: 13 },
+};
+const OFFCUT_CANDIDATES = ['49.4x26', '37x19.5', '25x13', '17x9.5'];
+
+const LUMBER_PRESETS = {
+  '2x4':  { thick: 1.5,  width: 3.5   }, '2x6':  { thick: 1.5,  width: 5.5   },
+  '2x8':  { thick: 1.5,  width: 7.25  }, '2x10': { thick: 1.5,  width: 9.25  },
+  '2x12': { thick: 1.5,  width: 11.25 }, '1x4':  { thick: 0.75, width: 3.5   },
+  '1x6':  { thick: 0.75, width: 5.5   }, '1x8':  { thick: 0.75, width: 7.25  },
+  '1x10': { thick: 0.75, width: 9.25  }, '1x12': { thick: 0.75, width: 11.25 },
+};
+const STANDARD_LENGTHS = [96, 120, 144];
+
+const DEFAULT_PRICES = {
+  '2x4-8':  3.75,  '2x4-10':  5.25,  '2x4-12':  6.48,
+  '2x6-8':  5.98,  '2x6-10':  7.88,  '2x6-12':  9.48,
+  '2x8-8':  8.48,  '2x8-10':  10.98, '2x8-12':  13.48,
+  '2x10-8': 10.98, '2x10-10': 14.48, '2x10-12': 17.98,
+  '2x12-8': 12.48, '2x12-10': 16.98, '2x12-12': 21.48,
+  '1x4-8':  4.48,  '1x4-10':  5.98,  '1x4-12':  7.28,
+  '1x6-8':  6.98,  '1x6-10':  9.28,  '1x6-12':  11.48,
+  '1x8-8':  9.48,  '1x8-10':  12.48, '1x8-12':  15.48,
+  '1x10-8': 12.48, '1x10-10': 16.48, '1x10-12': 19.98,
+  '1x12-8': 15.98, '1x12-10': 20.98, '1x12-12': 25.98,
+  'custom': 12.00
+};
+
+function getDefaultState() {
+  return {
+    flagKey: '25x13', stripeLength: 25, stripeWidth: 1.0, stripeThickness: 1.0, stripesPerFlag: 13,
+    planMode: 'flags', flagsToBuild: 1, boardsToBuy: 4,
+    lumberKey: '2x12', actualThickness: 1.5, actualWidth: 11.25,
+    boardLengthMode: '96', boardLength: 96,
+    ripKerf: 0.125, edgeTrimPerSide: 0.25, endTrimPerEnd: 0.5, crossKerf: 0.125,
+    offcutTargetMode: 'auto',
+    compareGroup: '2x', tab: 'plan', theme: 'light',
+    orderLines: [{ key: '25x13', qty: 2 }, { key: '17x9.5', qty: 3 }],
+    customStripe: { length: 25, width: 1, thickness: 1, stripes: 13 },
+    sizeEcon: {}, laborRate: 0, layoutIdx: 0,
+    prices: { ...DEFAULT_PRICES }
+  };
+}
+
+let state = loadState();
+
+function loadState() {
+  const def = getDefaultState();
+  try {
+    let raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) for (const k of LEGACY_STORAGE_KEYS) { raw = localStorage.getItem(k); if (raw) break; }
+    if (!raw) return def;
+    const p = JSON.parse(raw);
+    const merged = { ...def, ...p, prices: { ...DEFAULT_PRICES, ...(p.prices || {}) } };
+    if (!['2x', '1x', 'all'].includes(merged.compareGroup)) merged.compareGroup = '2x';
+    if (!['plan', 'compare', 'offcuts', 'profit'].includes(merged.tab)) merged.tab = 'plan';
+    if (!['flags', 'boards', 'order'].includes(merged.planMode)) merged.planMode = 'flags';
+    if (!Array.isArray(merged.orderLines)) merged.orderLines = def.orderLines;
+    if (!p.customStripe && merged.flagKey === 'custom')
+      merged.customStripe = { length: merged.stripeLength, width: merged.stripeWidth, thickness: merged.stripeThickness, stripes: merged.stripesPerFlag };
+    return merged;
+  } catch (e) { return def; }
+}
+
+let savedTimer = null;
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { return; }
+  const el = document.getElementById('savedText');
+  el.textContent = 'Saved ✓'; el.classList.add('flash');
+  clearTimeout(savedTimer);
+  savedTimer = setTimeout(() => { el.textContent = 'Saved in this browser'; el.classList.remove('flash'); }, 1200);
+}
+
+// =========================================================================
+// FORMATTING — tape-measure fractions
+// =========================================================================
+function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+
+// Returns {text, exact}. Exact to 1/32" → plain fraction; otherwise nearest 1/16" with ≈.
+function frac(n) {
+  if (!isFinite(n)) return { text: '—', exact: true };
+  const neg = n < 0; n = Math.abs(n);
+  let den = 0;
+  for (const d of [1, 2, 4, 8, 16, 32]) {
+    if (Math.abs(n * d - Math.round(n * d)) < 0.004 * d) { den = d; break; }
+  }
+  const exact = den > 0;
+  if (!exact) den = 16;
+  let units = Math.round(n * den);
+  let whole = Math.floor(units / den), num = units % den;
+  let text;
+  if (num === 0) text = String(whole);
+  else {
+    const g = gcd(num, den);
+    const f = `${num / g}/${den / g}`;
+    text = whole ? `${whole}-${f}` : f;
+  }
+  return { text: (neg ? '-' : '') + text, exact };
+}
+// 19-5/8"   or  ≈3/4" (0.73")  when precise=true
+function fmtIn(n, precise) {
+  if (!isFinite(n)) return '—';
+  const f = frac(n);
+  if (f.exact) return f.text + '"';
+  return precise ? `≈${f.text}" (${Number(n.toFixed(3))}")` : `≈${f.text}"`;
+}
+function fmtEdit(n) { const f = frac(n); return f.exact ? f.text : String(Number(n.toFixed(3))); }
+function fmtLen(inches) {
+  const ft = inches / 12;
+  return Number.isInteger(ft) ? `${ft}'` : fmtIn(inches);
+}
+function fmtMoney(n) { return isFinite(n) ? '$' + n.toFixed(2) : '—'; }
+function plural(n, one, many) { return `${n} ${n === 1 ? one : (many || one + 's')}`; }
+function boardName(key, len) {
+  const k = key === 'custom' ? 'Custom board' : key.replace('x', '×');
+  return `${k} × ${fmtLen(len)}`;
+}
+
+// Accepts: 1-1/8, 1 1/8, 3/4, 1.125, .75, 25"
+function parseInches(s) {
+  s = String(s).trim().replace(/(["”″]|in(ch(es)?)?)$/i, '').trim();
+  if (!s) return NaN;
+  let m = s.match(/^(\d*\.?\d+)$/);
+  if (m) return parseFloat(m[1]);
+  m = s.match(/^(\d+)[\s-]+(\d+)\/(\d+)$/);
+  if (m && +m[3] > 0) return +m[1] + (+m[2]) / (+m[3]);
+  m = s.match(/^(\d+)\/(\d+)$/);
+  if (m && +m[2] > 0) return (+m[1]) / (+m[2]);
+  return NaN;
+}
+
+// =========================================================================
+// PRICES
+// =========================================================================
+function getPriceKey(lumberKey, lengthIn) {
+  if (lumberKey === 'custom') return 'custom';
+  const ft = lengthIn / 12;
+  if (ft === 8 || ft === 10 || ft === 12) return `${lumberKey}-${ft}`;
+  return `${lumberKey}-${Math.round(lengthIn)}in`;
+}
+function getBoardPrice(lumberKey, lengthIn) {
+  const key = getPriceKey(lumberKey, lengthIn);
+  if (state.prices[key] !== undefined && !isNaN(state.prices[key])) return Number(state.prices[key]);
+  const base8 = state.prices[`${lumberKey}-8`] || DEFAULT_PRICES[`${lumberKey}-8`] || 12.0;
+  return Number(((base8 / 96) * lengthIn).toFixed(2));
+}
+function setBoardPrice(lumberKey, lengthIn, val) {
+  const num = parseFloat(val);
+  if (isNaN(num) || num < 0) return false;
+  state.prices[getPriceKey(lumberKey, lengthIn)] = num;
+  return true;
+}
+
+// =========================================================================
+// CORE ENGINE (unchanged from previous version)
+// =========================================================================
+    function calculateBoardMetrics(boardCfg, flagCfg, shopCfg, offcutTarget) {
+      const { actualThickness, actualWidth, boardLength, unitPrice } = boardCfg;
+      const { stripeLength, stripeWidth, stripeThickness, stripesPerFlag, planMode, flagsToBuild, boardsToBuy } = flagCfg;
+      const { ripKerf, edgeTrimPerSide, endTrimPerEnd, crossKerf } = shopCfg;
+
+      const EPS = 1e-6;
+      const usableWidth = Math.max(0, actualWidth - 2 * edgeTrimPerSide);
+      const usableLength = Math.max(0, boardLength - 2 * endTrimPerEnd);
+
+      const tooThin = actualThickness < stripeThickness - EPS;
+      const tooNarrow = usableWidth < stripeWidth - EPS;
+      const tooShort = usableLength < stripeLength - EPS;
+
+      let feasible = true;
+      let reason = '';
+      if (tooThin) { feasible = false; reason = 'Too thin'; }
+      else if (tooNarrow) { feasible = false; reason = 'Too narrow'; }
+      else if (tooShort) { feasible = false; reason = 'Too short'; }
+
+      const thicknessLayers = feasible
+        ? Math.max(1, Math.floor((actualThickness + ripKerf + EPS) / (stripeThickness + ripKerf)))
+        : 0;
+
+      const stripsAcross = feasible
+        ? Math.max(0, Math.floor((usableWidth + ripKerf + EPS) / (stripeWidth + ripKerf)))
+        : 0;
+
+      const lengthsAlong = feasible
+        ? Math.max(0, Math.floor((usableLength + crossKerf + EPS) / (stripeLength + crossKerf)))
+        : 0;
+
+      const stripesPerBoard = feasible ? (stripsAcross * lengthsAlong * thicknessLayers) : 0;
+      if (stripesPerBoard === 0) {
+        feasible = false;
+        if (!reason) reason = "Won't fit";
+      }
+
+      let boardsNeeded, totalStripesNeeded, totalPrimaryStripes, completeFlagsMade, spareAfterCompleteFlags, extraPrimaryStripes;
+
+      if (planMode === 'boards') {
+        boardsNeeded = boardsToBuy;
+        totalPrimaryStripes = feasible ? (boardsNeeded * stripesPerBoard) : 0;
+        completeFlagsMade = feasible ? Math.floor(totalPrimaryStripes / stripesPerFlag) : 0;
+        spareAfterCompleteFlags = feasible ? (totalPrimaryStripes - completeFlagsMade * stripesPerFlag) : 0;
+        totalStripesNeeded = completeFlagsMade * stripesPerFlag;
+        extraPrimaryStripes = spareAfterCompleteFlags;
+      } else {
+        totalStripesNeeded = flagsToBuild * stripesPerFlag;
+        boardsNeeded = feasible ? Math.ceil(totalStripesNeeded / stripesPerBoard) : Infinity;
+        totalPrimaryStripes = feasible ? (boardsNeeded * stripesPerBoard) : 0;
+        completeFlagsMade = feasible ? Math.floor(totalPrimaryStripes / stripesPerFlag) : 0;
+        spareAfterCompleteFlags = feasible ? (totalPrimaryStripes - completeFlagsMade * stripesPerFlag) : 0;
+        extraPrimaryStripes = feasible ? (totalPrimaryStripes - totalStripesNeeded) : 0;
+      }
+
+      const totalCost = feasible ? (boardsNeeded * unitPrice) : Infinity;
+      const effectiveFlagsForCost = planMode === 'boards' ? completeFlagsMade : flagsToBuild;
+      const costPerFlag = (feasible && effectiveFlagsForCost > 0) ? (totalCost / effectiveFlagsForCost) : Infinity;
+      const costPerStripe = (feasible && totalPrimaryStripes > 0) ? (totalCost / totalPrimaryStripes) : Infinity;
+
+      // Used dimensions for primary stripes
+      const usedWidth = feasible ? (stripsAcross * stripeWidth + (stripsAcross - 1) * ripKerf) : 0;
+      const usedLength = feasible ? (lengthsAlong * stripeLength + (lengthsAlong - 1) * crossKerf) : 0;
+
+      const ripOffcutRaw = Math.max(0, usableWidth - usedWidth);
+      const endOffcutRaw = Math.max(0, usableLength - usedLength);
+
+      // Non-overlapping Offcut Recovery (Crosscut-first workflow)
+      // Zone 1: Side rip offcut along usedLength (minus 1 rip kerf from last primary strip)
+      const sideAvailW = (feasible && stripsAcross > 0)
+        ? Math.max(0, usableWidth - (stripsAcross * stripeWidth) - (stripsAcross * ripKerf))
+        : 0;
+      const sideAvailL = feasible ? usedLength : 0;
+
+      // Zone 2: End offcut across full usableWidth (minus 1 crosscut kerf from last primary length)
+      const endAvailW = feasible ? usableWidth : 0;
+      const endAvailL = (feasible && lengthsAlong > 0)
+        ? Math.max(0, usableLength - (lengthsAlong * stripeLength) - (lengthsAlong * crossKerf))
+        : 0;
+
+      let sideStripsW = 0, sideLengthsL = 0, sideRecovered = 0;
+      let endStripsW = 0, endLengthsL = 0, endRecovered = 0;
+      const offcutThickOk = actualThickness >= offcutTarget.thickness - EPS;
+
+      if (feasible && offcutThickOk) {
+        const offcutLayers = Math.max(1, Math.floor((actualThickness + ripKerf + EPS) / (offcutTarget.thickness + ripKerf)));
+
+        if (sideAvailW + EPS >= offcutTarget.width && sideAvailL + EPS >= offcutTarget.length) {
+          sideStripsW = Math.floor((sideAvailW + ripKerf + EPS) / (offcutTarget.width + ripKerf));
+          sideLengthsL = Math.floor((sideAvailL + crossKerf + EPS) / (offcutTarget.length + crossKerf));
+          sideRecovered = sideStripsW * sideLengthsL * offcutLayers;
+        }
+
+        if (endAvailW + EPS >= offcutTarget.width && endAvailL + EPS >= offcutTarget.length) {
+          endStripsW = Math.floor((endAvailW + ripKerf + EPS) / (offcutTarget.width + ripKerf));
+          endLengthsL = Math.floor((endAvailL + crossKerf + EPS) / (offcutTarget.length + crossKerf));
+          endRecovered = endStripsW * endLengthsL * offcutLayers;
+        }
+      }
+
+      const offcutPerBoard = sideRecovered + endRecovered;
+      const totalOffcutStripes = feasible ? (offcutPerBoard * boardsNeeded) : 0;
+      const completeOffcutFlags = feasible ? Math.floor(totalOffcutStripes / offcutTarget.stripes) : 0;
+      const spareOffcutStripes = feasible ? (totalOffcutStripes - completeOffcutFlags * offcutTarget.stripes) : 0;
+
+      // Material Efficiency (Volume-based)
+      const boardVol = actualWidth * boardLength * actualThickness;
+      const primaryVol = stripesPerBoard * stripeWidth * stripeLength * stripeThickness;
+      const offcutVol = offcutPerBoard * offcutTarget.width * offcutTarget.length * offcutTarget.thickness;
+      const primaryEffPct = boardVol > 0 ? Math.min(100, (primaryVol / boardVol) * 100) : 0;
+      const combinedEffPct = boardVol > 0 ? Math.min(100, ((primaryVol + offcutVol) / boardVol) * 100) : 0;
+
+      return {
+        feasible, reason, tooThin, tooNarrow, tooShort,
+        usableWidth, usableLength,
+        thicknessLayers, stripsAcross, lengthsAlong,
+        stripesPerBoard, totalStripesNeeded, boardsNeeded,
+        totalPrimaryStripes, completeFlagsMade, spareAfterCompleteFlags, extraPrimaryStripes,
+        unitPrice, totalCost, costPerFlag, costPerStripe,
+        usedWidth, usedLength, ripOffcutRaw, endOffcutRaw,
+        sideAvailW, sideAvailL, sideStripsW, sideLengthsL, sideRecovered,
+        endAvailW, endAvailL, endStripsW, endLengthsL, endRecovered,
+        offcutPerBoard, totalOffcutStripes, completeOffcutFlags, spareOffcutStripes, offcutThickOk,
+        primaryEffPct, combinedEffPct
+      };
+    }
+
+    function getResolvedOffcutTarget(boardCfg, flagCfg, shopCfg) {
+      if (state.offcutTargetMode !== 'auto' && FLAG_PRESETS[state.offcutTargetMode]) {
+        return FLAG_PRESETS[state.offcutTargetMode];
+      }
+      // Auto: pick largest candidate strictly smaller than current primary stripe length that fits >= 1 stripe
+      const smallerCandidates = OFFCUT_CANDIDATES
+        .map(k => FLAG_PRESETS[k])
+        .filter(p => p.length < flagCfg.stripeLength - 0.01);
+
+      const pool = smallerCandidates.length > 0 ? smallerCandidates : [FLAG_PRESETS['17x9.5']];
+
+      for (const cand of pool) {
+        const test = calculateBoardMetrics(boardCfg, flagCfg, shopCfg, cand);
+        if (test.offcutPerBoard > 0) return cand;
+      }
+      return pool[0];
+    }
+
+// =========================================================================
+// COMPUTE EVERYTHING ONCE PER RENDER
+// =========================================================================
+const $ = id => document.getElementById(id);
+
+function compute() {
+  if (state.planMode === 'order') return computeOrder();
+  const flagCfg = {
+    stripeLength: state.stripeLength, stripeWidth: state.stripeWidth, stripeThickness: state.stripeThickness,
+    stripesPerFlag: state.stripesPerFlag, planMode: state.planMode,
+    flagsToBuild: state.flagsToBuild, boardsToBuy: state.boardsToBuy
+  };
+  const shopCfg = { ripKerf: state.ripKerf, edgeTrimPerSide: state.edgeTrimPerSide, endTrimPerEnd: state.endTrimPerEnd, crossKerf: state.crossKerf };
+  const board = {
+    lumberKey: state.lumberKey, actualThickness: state.actualThickness, actualWidth: state.actualWidth,
+    boardLength: state.boardLength, unitPrice: getBoardPrice(state.lumberKey, state.boardLength)
+  };
+  const target = getResolvedOffcutTarget(board, flagCfg, shopCfg);
+  const res = calculateBoardMetrics(board, flagCfg, shopCfg, target);
+
+  // The one metric used everywhere (summary tip, compare table, badges) so they always agree
+  const metricOf = r => state.planMode === 'boards' ? r.costPerStripe : r.totalCost;
+
+  const options = [];
+  for (const key of Object.keys(LUMBER_PRESETS)) {
+    for (const len of STANDARD_LENGTHS) {
+      const p = LUMBER_PRESETS[key];
+      const cfg = { lumberKey: key, actualThickness: p.thick, actualWidth: p.width, boardLength: len, unitPrice: getBoardPrice(key, len) };
+      const r = calculateBoardMetrics(cfg, flagCfg, shopCfg, target);
+      options.push({ key, len, cfg, r, metric: r.feasible ? metricOf(r) : Infinity,
+        isSelected: key === state.lumberKey && len === state.boardLength });
+    }
+  }
+  // Cheapest; ties go to the one with more leftover stripes
+  let best = null;
+  for (const o of options) {
+    if (!o.r.feasible) continue;
+    if (!best || o.metric < best.metric - 0.005 ||
+       (Math.abs(o.metric - best.metric) < 0.005 && o.r.totalPrimaryStripes > best.r.totalPrimaryStripes)) best = o;
+  }
+  const selMetric = res.feasible ? metricOf(res) : Infinity;
+  const selectedIsBest = res.feasible && best && selMetric <= best.metric + 0.005;
+  return { flagCfg, shopCfg, board, target, res, options, best, selMetric, selectedIsBest, metricOf };
+}
+
+function flagTitle() {
+  const p = FLAG_PRESETS[state.flagKey];
+  return p ? p.name : `Custom ${fmtIn(state.stripeLength)} stripes`;
+}
+
+// =========================================================================
+// SUMMARY (the answer)
+// =========================================================================
+function renderSummary(C) {
+  if (C.mode === 'order') return renderSummaryOrder(C);
+  const { res, board, best, selectedIsBest } = C;
+  const name = boardName(board.lumberKey, board.boardLength);
+  const rows = [];
+
+  if (!res.feasible) {
+    $('heroLabel').textContent = 'This board won\'t work';
+    $('heroBuy').textContent = name;
+    $('heroSub').innerHTML = '';
+    $('heroCost').textContent = '—';
+    $('heroCostSub').textContent = '';
+    let why;
+    if (res.tooThin) why = `It's ${fmtIn(board.actualThickness)} thick, but your stripes are ${fmtIn(state.stripeThickness)} thick. Use 2× lumber (1-1/2" thick) or thinner stripes.`;
+    else if (res.tooNarrow) why = `After trimming the rounded edges it's only ${fmtIn(res.usableWidth)} wide, narrower than a ${fmtIn(state.stripeWidth, true)} stripe.`;
+    else if (res.tooShort) why = `After end trim it's only ${fmtIn(res.usableLength)} long, shorter than a ${fmtIn(state.stripeLength, true)} stripe.`;
+    else why = 'Not even one stripe fits. Check the board size and saw settings.';
+    rows.push(`<div class="hero-row bad"><span class="ico">⚠</span><span class="grow"><b>${why}</b></span></div>`);
+  } else if (state.planMode === 'boards') {
+    $('heroLabel').textContent = 'From the boards you have';
+    $('heroBuy').innerHTML = `<span class="qty">${res.completeFlagsMade}</span> complete flag${res.completeFlagsMade === 1 ? '' : 's'}`;
+    $('heroSub').innerHTML = `${plural(state.boardsToBuy, 'board')} of ${name} → <b>${res.totalPrimaryStripes} stripes</b>` +
+      (res.spareAfterCompleteFlags ? ` · ${res.spareAfterCompleteFlags} left over` : '');
+    $('heroCost').textContent = fmtMoney(res.totalCost);
+    $('heroCostSub').textContent = res.completeFlagsMade ? `${fmtMoney(res.costPerFlag)} per flag · ${fmtMoney(res.costPerStripe)} per stripe` : `${fmtMoney(res.costPerStripe)} per stripe`;
+  } else {
+    $('heroLabel').textContent = `To build ${plural(state.flagsToBuild, 'flag')} (${res.totalStripesNeeded} stripes)`;
+    $('heroBuy').innerHTML = `Buy <span class="qty">${res.boardsNeeded}</span> × ${name}`;
+    const extra = res.extraPrimaryStripes;
+    $('heroSub').innerHTML = `Gives <b>${res.totalPrimaryStripes} stripes</b> (${res.stripesPerBoard} per board)` +
+      (extra > 0 ? ` · ${extra} spare` + (res.completeFlagsMade > state.flagsToBuild ? ` — enough for <b>${res.completeFlagsMade} flags</b>` : '') : ' · no waste');
+    $('heroCost').textContent = fmtMoney(res.totalCost);
+    $('heroCostSub').textContent = `${fmtMoney(res.costPerFlag)} per flag`;
+  }
+
+  if (res.feasible || best) {
+    if (best && !selectedIsBest) {
+      const bName = boardName(best.key, best.len);
+      let msg;
+      if (state.planMode === 'boards') {
+        msg = `<b>${bName}</b> is cheaper per stripe: <b>${fmtMoney(best.r.costPerStripe)}</b>` + (res.feasible ? ` vs. ${fmtMoney(res.costPerStripe)} for yours.` : '.');
+      } else {
+        msg = `<b>${bName}</b> does this job for <b>${fmtMoney(best.r.totalCost)}</b>` +
+          ` (${plural(best.r.boardsNeeded, 'board')})` +
+          (res.feasible ? ` — <span class="save">save ${fmtMoney(res.totalCost - best.r.totalCost)}</span>` : '');
+      }
+      rows.push(`<div class="hero-row good"><span class="ico">💡</span><span class="grow">${msg}</span>
+        <button class="btn btn-good btn-sm" type="button" data-use="${best.key}|${best.len}">Switch to ${bName}</button></div>`);
+    } else if (res.feasible) {
+      rows.push(`<div class="hero-row ok"><span class="ico">✓</span><span class="grow">This is the cheapest board option at your current prices.</span></div>`);
+    }
+  }
+
+  if (res.feasible && board.actualThickness > state.stripeThickness + 0.01) {
+    const t = res.thicknessLayers > 1
+      ? `Board is ${fmtIn(board.actualThickness)} thick — resaw into <b>${res.thicknessLayers} layers</b> of ${fmtIn(state.stripeThickness, true)}.`
+      : `Board is ${fmtIn(board.actualThickness)} thick — plane stripes down to <b>${fmtIn(state.stripeThickness, true)}</b> (remove ${fmtIn(board.actualThickness - state.stripeThickness)}).`;
+    rows.push(`<div class="hero-row warn"><span class="ico">ℹ</span><span class="grow">${t}</span></div>`);
+  }
+  $('heroRows').innerHTML = rows.join('');
+}
+
+// =========================================================================
+// CUT PLAN: facts, diagram, steps
+// =========================================================================
+function renderFacts(C) {
+  if (C.mode === 'order') return renderFactsOrder(C);
+  const { res, board } = C;
+  const f = (k, v, s) => `<div class="fact"><div class="k">${k}</div><div class="v num">${v}</div><div class="s">${s || ''}</div></div>`;
+  if (!res.feasible) { $('facts').innerHTML = ''; return; }
+  $('facts').innerHTML =
+    f('Stripes per board', res.stripesPerBoard, `${res.stripsAcross} rips × ${res.lengthsAlong} long${res.thicknessLayers > 1 ? ` × ${res.thicknessLayers} deep` : ''}`) +
+    f('Usable board', `${fmtIn(res.usableWidth)} × ${fmtIn(res.usableLength)}`, 'after edge &amp; end trim') +
+    f('Bonus offcut stripes', res.offcutPerBoard ? `+${res.offcutPerBoard}` : '0', res.offcutPerBoard ? `${C.target.short}" size, per board` : 'none fit') +
+    f('Wood used', `${Math.round(res.combinedEffPct)}%`, `${Math.round(res.primaryEffPct)}% flag stripes + ${Math.round(res.combinedEffPct - res.primaryEffPct)}% offcuts`);
+}
+
+function diagramSVG(C) {
+  const { res, board, target } = C;
+  const L = board.boardLength, BW = board.actualWidth;
+  const sl = state.stripeLength, sw = state.stripeWidth, rk = state.ripKerf, ck = state.crossKerf;
+  const et = state.endTrimPerEnd, ed = state.edgeTrimPerSide;
+  const W = 1000, padL = 70, padR = 96, padT = 66, padB = 70;
+  const drawW = W - padL - padR;
+  const xs = drawW / L;
+  const drawH = Math.min(300, Math.max(130, BW * 26));
+  const ys = drawH / BW;
+  const H = padT + drawH + padB;
+  const X = x => padL + x * xs, Y = y => padT + y * ys;
+  const r = (x, y, w, h, cls) => `<rect x="${X(x).toFixed(1)}" y="${Y(y).toFixed(1)}" width="${Math.max(0, w * xs).toFixed(1)}" height="${Math.max(0, h * ys).toFixed(1)}" class="${cls}"/>`;
+  const t = (x, y, s, cls, extra = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="${cls}" ${extra}>${s}</text>`;
+  const hdim = (x1, x2, y, label, off) => {
+    const a = X(x1), b = X(x2), c = off ? ' d-dim-off' : '';
+    return `<path class="d-dim${c}" d="M${a} ${y - 6}V${y + 6}M${b} ${y - 6}V${y + 6}M${a} ${y}H${b}"/>` +
+      t((a + b) / 2, y - 9, label, off ? 'd-txt-off' : 'd-txt-b', 'text-anchor="middle"');
+  };
+
+  let s = `<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect width="8" height="8" class="d-hatch-bg"/><line x1="0" y1="0" x2="0" y2="8" class="d-hatch-line"/></pattern></defs>`;
+  s += r(0, 0, L, BW, 'd-board');
+
+  if (!res.feasible) {
+    s += t(W / 2, padT + drawH / 2, 'Stripes don\'t fit on this board', 'd-txt-b', 'text-anchor="middle" style="fill:var(--bad);font-size:18px"');
+    return { svg: s, W, H };
+  }
+  // Trim zones
+  if (et > 0) { s += r(0, 0, et, BW, 'd-trim') + r(L - et, 0, et, BW, 'd-trim'); }
+  if (ed > 0) { s += r(0, 0, L, ed, 'd-trim') + r(0, BW - ed, L, ed, 'd-trim'); }
+
+  const x0 = et, y0 = ed, rows = res.stripsAcross, cols = res.lengthsAlong;
+  const rowPx = sw * ys, colPx = sl * xs;
+  const fs = Math.max(10, Math.min(18, rowPx * 0.62));
+  let n = 0;
+  for (let i = 0; i < rows; i++) {
+    const y = y0 + i * (sw + rk);
+    for (let j = 0; j < cols; j++) {
+      const x = x0 + j * (sl + ck);
+      s += r(x, y, sl, sw, 'd-piece');
+      n++;
+      if (rowPx >= 11 && colPx >= 22) s += t(X(x + sl / 2), Y(y + sw / 2), n, 'd-pnum', `style="font-size:${fs}px"`);
+    }
+    if (rowPx >= 12) s += t(padL - 10, Y(y + sw / 2), `Rip ${i + 1}`, 'd-txt', `text-anchor="end" dominant-baseline="central" style="font-size:${Math.min(15, rowPx * 0.7)}px"`);
+  }
+  // Side offcut (below the rips, along the primary blank)
+  const sideY = y0 + rows * (sw + rk), sideH = Math.max(0, BW - ed - sideY);
+  if (sideH > 0.001) {
+    if (res.sideRecovered > 0) {
+      for (let i = 0; i < res.sideStripsW; i++) for (let j = 0; j < res.sideLengthsL; j++)
+        s += r(x0 + j * (target.length + ck), sideY + i * (target.width + rk), target.length, target.width, 'd-off');
+    } else s += r(x0, sideY, res.usedLength, sideH, 'd-scrap');
+  }
+  // End offcut (past the last crosscut)
+  const endX = x0 + cols * (sl + ck), endL = Math.max(0, L - et - endX);
+  if (endL > 0.001) {
+    if (res.endRecovered > 0) {
+      let m = 0;
+      const oRowPx = target.width * ys, oColPx = target.length * xs;
+      for (let i = 0; i < res.endStripsW; i++) for (let j = 0; j < res.endLengthsL; j++) {
+        const x = endX + j * (target.length + ck), y = y0 + i * (target.width + rk);
+        s += r(x, y, target.length, target.width, 'd-off'); m++;
+        if (oRowPx >= 11 && oColPx >= 22) s += t(X(x + target.length / 2), Y(y + target.width / 2), 'B' + m, 'd-onum', `style="font-size:${Math.max(10, Math.min(15, oRowPx * 0.6))}px"`);
+      }
+      const usedEndW = res.endStripsW * (target.width + rk);
+      if (BW - ed - (y0 + usedEndW) > 0.01) s += r(endX, y0 + usedEndW, endL, BW - ed - y0 - usedEndW, 'd-scrap');
+      const usedEndL = res.endLengthsL * (target.length + ck);
+      if (endL - usedEndL > 0.05) s += r(endX + usedEndL, y0, endL - usedEndL, usedEndW, 'd-scrap');
+    } else s += r(endX, y0, endL, BW - 2 * ed, 'd-scrap');
+  }
+
+  // Dimensions: top
+  const topY = padT - 18;
+  s += hdim(x0, x0 + res.usedLength, topY, cols > 1 ? `${cols} × ${fmtIn(sl)}` : fmtIn(sl), false);
+  if (endL > 0.5) s += hdim(endX, L - et, topY, `${fmtIn(endL)} end piece`, res.endRecovered > 0);
+  // Bottom: overall
+  const botY = padT + drawH + 30;
+  s += hdim(0, L, botY, '', false) + t(X(L / 2), botY + 26, `${fmtIn(L)} board (${fmtLen(L)})`, 'd-txt', 'text-anchor="middle"');
+  // Right: width
+  const rx = X(L) + 18;
+  s += `<path class="d-dim" d="M${rx - 6} ${Y(0)}H${rx + 6}M${rx - 6} ${Y(BW)}H${rx + 6}M${rx} ${Y(0)}V${Y(BW)}"/>`;
+  s += t(rx + 10, Y(BW / 2), fmtIn(BW), 'd-txt-b', 'dominant-baseline="central"');
+  return { svg: s, W, H, exaggerated: ys / xs > 1.3 };
+}
+
+function currentGroup(C) {
+  if (!C.pack || !C.pack.feasible) return null;
+  return C.pack.groups[Math.min(state.layoutIdx, C.pack.groups.length - 1)];
+}
+function renderDiagram(C) {
+  const g = currentGroup(C);
+  const d = C.mode === 'order' ? (g ? orderDiagramSVG(C, g) : { svg: '', W: 1000, H: 100 }) : diagramSVG(C);
+  $('diagramTitle').textContent = g ? `${groupLabel(g)}, top view` : 'One board, top view';
+  const el = $('diagram');
+  el.setAttribute('viewBox', `0 0 ${d.W} ${d.H}`);
+  el.innerHTML = d.svg;
+  $('diagramNote').textContent = d.exaggerated ? 'Width drawn taller than scale so stripes are easy to see' : '';
+  return d;
+}
+
+function cutSteps(C) {
+  const { res, board, target } = C;
+  if (!res.feasible) return [];
+  const st = [];
+  const sl = state.stripeLength, sw = state.stripeWidth;
+  if (state.endTrimPerEnd > 0)
+    st.push({ t: `Square the ends`, d: `Trim ${fmtIn(state.endTrimPerEnd)} off each end. Board is now ${fmtIn(res.usableLength)} long.` });
+  if (state.edgeTrimPerSide > 0)
+    st.push({ t: `Rip off the rounded edges`, d: `Remove ${fmtIn(state.edgeTrimPerSide)} from each edge. Board is now ${fmtIn(res.usableWidth)} wide.` });
+  if (board.actualThickness > state.stripeThickness + 0.01) {
+    if (res.thicknessLayers > 1)
+      st.push({ t: `Resaw into ${res.thicknessLayers} layers`, d: `Each ${fmtIn(state.stripeThickness, true)} thick. Easiest before ripping strips.` });
+    else
+      st.push({ t: `Plane to ${fmtIn(state.stripeThickness, true)} thick`, d: `Remove ${fmtIn(board.actualThickness - state.stripeThickness)}. Do the whole board now if it fits your planer, otherwise plane the strips after ripping.` });
+  }
+  if (res.endAvailL > 0.5) {
+    st.push({ t: `Crosscut at ${fmtIn(res.usedLength)}`, d: `Separates the stripe blank (${res.lengthsAlong} × ${fmtIn(sl)}) from the ${fmtIn(res.endAvailL)} end piece.` +
+      (res.endRecovered > 0 ? ' Keep the end piece for bonus stripes.' : ' End piece is scrap.') });
+  }
+  st.push({ t: `Rip ${res.stripsAcross} strips at ${fmtIn(sw, true)}`, d: `Fence at ${fmtIn(sw, true)} from the blade.` +
+    (res.sideAvailW > 0.05 ? ` Leaves a ${fmtIn(res.sideAvailW)} edge strip${res.sideRecovered > 0 ? ' — keep it for bonus stripes.' : ' (scrap).'}` : '') });
+  if (res.lengthsAlong > 1)
+    st.push({ t: `Crosscut each strip into ${res.lengthsAlong} × ${fmtIn(sl, true)}`, d: `Set a stop block at ${fmtIn(sl, true)}. That's ${res.stripsAcross * res.lengthsAlong} stripes${res.thicknessLayers > 1 ? ` per layer (${res.stripesPerBoard} total)` : ''} — numbered 1–${res.stripsAcross * res.lengthsAlong} on the diagram.` });
+  else if (res.endAvailL <= 0.5)
+    st.push({ t: `Strips are already ${fmtIn(sl, true)} long`, d: `${res.stripesPerBoard} stripes.` });
+  if (res.offcutPerBoard > 0) {
+    const parts = [];
+    if (res.endRecovered > 0) parts.push(`end piece: ${res.endStripsW} strip${res.endStripsW === 1 ? '' : 's'} × ${res.endLengthsL} long = ${res.endRecovered}`);
+    if (res.sideRecovered > 0) parts.push(`edge strip: ${res.sideRecovered}`);
+    st.push({ t: `Cut bonus stripes: ${fmtIn(target.width, true)} × ${fmtIn(target.length, true)}`, off: true,
+      d: `For ${target.name} flags — ${parts.join(', ')}.` + (state.actualThickness > target.thickness + 0.01 ? ` Plane to ${fmtIn(target.thickness, true)} thick.` : '') });
+  }
+  const nb = state.planMode === 'boards' ? state.boardsToBuy : res.boardsNeeded;
+  if (nb > 1) st.push({ t: `Repeat for all ${nb} boards`, d: `${res.totalPrimaryStripes} flag stripes total` + (res.totalOffcutStripes ? ` + ${res.totalOffcutStripes} bonus stripes.` : '.') +
+    (state.planMode === 'flags' && res.extraPrimaryStripes >= res.stripesPerBoard / 2 ? ` You only need ${res.totalStripesNeeded}, so stop early on the last board if you don't want spares.` : '') });
+  return st;
+}
+
+function renderSteps(C) {
+  const g = currentGroup(C);
+  const st = C.mode === 'order' ? (g ? orderSteps(C, g) : []) : cutSteps(C);
+  $('stepsNote').textContent = C.mode === 'order' ? (g ? groupLabel(g) : '') : 'Same for every board';
+  $('steps').innerHTML = st.length ? st.map(s => `<li><div><b>${s.t}</b>${s.off ? '<span class="tag tag-off">bonus</span>' : ''}<p>${s.d}</p></div></li>`).join('')
+    : `<li><div><b>No cut plan</b><p>Pick a board the stripes fit on.</p></div></li>`;
+  return st;
+}
+
+// =========================================================================
+// MIXED ORDERS — pack several flag sizes onto the same boards
+// =========================================================================
+const TYPE_COLORS = ['#f2b15a', '#8fb9ee', '#8fdcb9', '#f2a5bd', '#c6adf0', '#efd873'];
+const TYPE_EDGES  = ['#9a5d12', '#2c5d99', '#2f8a62', '#a3415f', '#6a47a8', '#8d7614'];
+
+function customSpec() {
+  const c = state.customStripe;
+  return { key: 'custom', name: `Custom ${fmtIn(c.length, true)} stripe`, short: `Custom ${frac(c.length).text}`, size: 'Custom',
+    length: c.length, width: c.width, thickness: c.thickness, stripes: c.stripes };
+}
+function specFor(key) { return FLAG_PRESETS[key] || customSpec(); }
+function shortName(spec) { return spec.key === 'custom' ? spec.short + '"' : `${spec.short}" ${spec.size}`; }
+
+function orderTypes() {
+  const merged = {};
+  for (const l of state.orderLines) {
+    if (!(l.qty > 0)) continue;
+    merged[l.key] = (merged[l.key] || 0) + l.qty;
+  }
+  return Object.keys(merged).map((key, idx) => ({ ...specFor(key), qty: merged[key], idx,
+    letter: String.fromCharCode(65 + idx), color: TYPE_COLORS[idx % 6], edge: TYPE_EDGES[idx % 6] }));
+}
+
+// Greedy guillotine packing: crosscut the board into pieces as long as the longest stripe still needed,
+// rip each piece at that stripe's width, then fill leftover width with shorter stripes.
+// `minUse` = how much of a piece's length a shorter stripe must use before we bother filling with it.
+function packOnce(board, shop, types, minUse) {
+  const EPS = 1e-6, rk = shop.ripKerf, ck = shop.crossKerf;
+  const W = Math.max(0, board.actualWidth - 2 * shop.edgeTrimPerSide);
+  const L = Math.max(0, board.boardLength - 2 * shop.endTrimPerEnd);
+  const need = {}; types.forEach(t => need[t.key] = t.qty * t.stripes);
+  const boards = [];
+  const byLen = (a, b) => b.length - a.length || b.width - a.width;
+  while (Object.values(need).some(v => v > 0)) {
+    if (boards.length > 2000) return null;
+    const b = { sections: [], counts: {} };
+    let R = L, x = 0;
+    for (;;) {
+      const cands = types.filter(t => need[t.key] > 0 && t.length <= R + EPS).sort(byLen);
+      if (!cands.length) break;
+      const lead = cands[0], S = lead.length;
+      const sec = { x, length: S, strips: [] };
+      let avail = W + rk;
+      const fill = (t, spare) => {
+        const p = Math.floor((S + ck + EPS) / (t.length + ck));
+        if (p < 1) return;
+        let n = Math.floor((avail + EPS) / (t.width + rk));
+        if (!spare) n = Math.min(n, Math.ceil(Math.max(0, need[t.key]) / p));
+        if (n <= 0) return;
+        avail -= n * (t.width + rk);
+        const last = sec.strips[sec.strips.length - 1];
+        if (last && last.key === t.key) last.n += n;
+        else sec.strips.push({ key: t.key, n, width: t.width, pieces: p, pieceLen: t.length });
+        need[t.key] -= n * p;
+        b.counts[t.key] = (b.counts[t.key] || 0) + n * p;
+      };
+      fill(lead, false);
+      types.filter(t => t !== lead && need[t.key] > 0 && t.length <= S + EPS).sort(byLen).forEach(t => {
+        const p = Math.floor((S + ck + EPS) / (t.length + ck));
+        if (p * t.length / S >= minUse) fill(t, false);
+      });
+      fill(lead, true); // fill any width that's left with spares of the lead size
+      sec.usedW = Math.max(0, W + rk - avail - rk);
+      b.sections.push(sec);
+      R -= S + ck; x += S + ck;
+    }
+    if (!b.sections.length) return null;
+    b.leftoverL = Math.max(0, R);
+    boards.push(b);
+  }
+  return boards;
+}
+
+function packOrder(board, shop, types) {
+  const EPS = 1e-6;
+  const W = Math.max(0, board.actualWidth - 2 * shop.edgeTrimPerSide);
+  const L = Math.max(0, board.boardLength - 2 * shop.endTrimPerEnd);
+  const out = { feasible: false, reason: '', usableWidth: W, usableLength: L, boards: [], groups: [], types,
+    boardsNeeded: Infinity, totalCost: Infinity, produced: {}, spare: {}, totalStripes: 0, effPct: 0 };
+  if (!types.length) { out.reason = 'Add flags to the order'; return out; }
+  for (const t of types) {
+    if (board.actualThickness < t.thickness - EPS) { out.reason = `Too thin for ${shortName(t)}`; return out; }
+    if (W < t.width - EPS) { out.reason = `Too narrow for ${shortName(t)}`; return out; }
+    if (L < t.length - EPS) { out.reason = `Too short for ${shortName(t)}`; return out; }
+  }
+  // Try a few fill strategies; keep the one needing the fewest boards (then least waste)
+  let best = null;
+  for (const minUse of [0, 0.6, 0.85, 2]) {
+    const bs = packOnce(board, shop, types, minUse);
+    if (!bs) continue;
+    const stripes = bs.reduce((s, b) => s + Object.values(b.counts).reduce((a, c) => a + c, 0), 0);
+    if (!best || bs.length < best.length || (bs.length === best.length && stripes > best.stripes)) best = Object.assign(bs, { stripes });
+  }
+  if (!best) { out.reason = "Won't fit"; return out; }
+  out.feasible = true;
+  out.boards = best;
+  out.boardsNeeded = best.length;
+  out.totalCost = best.length * board.unitPrice;
+  types.forEach(t => { out.produced[t.key] = 0; });
+  best.forEach(b => Object.entries(b.counts).forEach(([k, n]) => out.produced[k] += n));
+  types.forEach(t => { out.spare[t.key] = out.produced[t.key] - t.qty * t.stripes; });
+  out.totalStripes = best.stripes;
+  // Group identical boards that sit next to each other
+  let prevSig = null;
+  best.forEach((b, i) => {
+    const sig = JSON.stringify(b.sections.map(s => [s.length, s.strips.map(st => [st.key, st.n, st.pieces])]));
+    if (sig === prevSig) out.groups[out.groups.length - 1].to = i + 1;
+    else out.groups.push({ from: i + 1, to: i + 1, board: b });
+    prevSig = sig;
+  });
+  const vol = types.reduce((s, t) => s + out.produced[t.key] * t.width * t.length * t.thickness, 0);
+  out.effPct = Math.min(100, vol / (best.length * board.actualWidth * board.boardLength * board.actualThickness) * 100);
+  return out;
+}
+
+function computeOrder() {
+  const shopCfg = { ripKerf: state.ripKerf, edgeTrimPerSide: state.edgeTrimPerSide, endTrimPerEnd: state.endTrimPerEnd, crossKerf: state.crossKerf };
+  const board = { lumberKey: state.lumberKey, actualThickness: state.actualThickness, actualWidth: state.actualWidth,
+    boardLength: state.boardLength, unitPrice: getBoardPrice(state.lumberKey, state.boardLength) };
+  const types = orderTypes();
+  const pack = packOrder(board, shopCfg, types);
+  const shim = p => ({ feasible: p.feasible, reason: p.reason, stripesPerBoard: p.feasible ? p.totalStripes : 0,
+    boardsNeeded: p.boardsNeeded, totalPrimaryStripes: p.totalStripes, totalCost: p.totalCost });
+  const options = [];
+  for (const key of Object.keys(LUMBER_PRESETS)) for (const len of STANDARD_LENGTHS) {
+    const pr = LUMBER_PRESETS[key];
+    const cfg = { lumberKey: key, actualThickness: pr.thick, actualWidth: pr.width, boardLength: len, unitPrice: getBoardPrice(key, len) };
+    const p = packOrder(cfg, shopCfg, types);
+    options.push({ key, len, cfg, r: shim(p), pack: p, metric: p.feasible ? p.totalCost : Infinity,
+      isSelected: key === state.lumberKey && len === state.boardLength });
+  }
+  let best = null;
+  for (const o of options) if (o.r.feasible && (!best || o.metric < best.metric - 0.005 ||
+    (Math.abs(o.metric - best.metric) < 0.005 && o.r.totalPrimaryStripes > best.r.totalPrimaryStripes))) best = o;
+  const res = shim(pack);
+  const selMetric = pack.feasible ? pack.totalCost : Infinity;
+  return { mode: 'order', shopCfg, board, types, pack, res, options, best, selMetric,
+    selectedIsBest: pack.feasible && best && selMetric <= best.metric + 0.005, metricOf: r => r.totalCost };
+}
+
+function orderSummaryText(types) {
+  return types.map(t => `${t.qty} ${t.key === 'custom' ? 'Custom' : t.size}`).join(' + ');
+}
+
+function renderSummaryOrder(C) {
+  const { pack, board, best, selectedIsBest, types } = C;
+  const name = boardName(board.lumberKey, board.boardLength);
+  const rows = [];
+  const flags = types.reduce((s, t) => s + t.qty, 0);
+  const stripesNeeded = types.reduce((s, t) => s + t.qty * t.stripes, 0);
+  $('heroLabel').textContent = types.length ? `Mixed order: ${orderSummaryText(types)}` : 'Mixed order';
+  if (!pack.feasible) {
+    $('heroBuy').textContent = types.length ? name : 'Add flags to your order';
+    $('heroSub').textContent = '';
+    $('heroCost').textContent = '—'; $('heroCostSub').textContent = '';
+    if (types.length) rows.push(`<div class="hero-row bad"><span class="ico">⚠</span><span class="grow"><b>${name} won't work: ${pack.reason.toLowerCase()}.</b></span></div>`);
+  } else {
+    $('heroBuy').innerHTML = `Buy <span class="qty">${pack.boardsNeeded}</span> × ${name}`;
+    const spares = types.filter(t => pack.spare[t.key] > 0).map(t => `${pack.spare[t.key]} ${t.key === 'custom' ? 'custom' : t.size}`);
+    $('heroSub').innerHTML = `Cuts all <b>${stripesNeeded} stripes</b> for ${plural(flags, 'flag')}` + (spares.length ? ` · spares: ${spares.join(', ')}` : ' · no spares');
+    $('heroCost').textContent = fmtMoney(pack.totalCost);
+    $('heroCostSub').textContent = `${fmtMoney(pack.totalCost / flags)} lumber per flag (avg)`;
+  }
+  if (best && !selectedIsBest) {
+    const bName = boardName(best.key, best.len);
+    rows.push(`<div class="hero-row good"><span class="ico">💡</span><span class="grow"><b>${bName}</b> does this order for <b>${fmtMoney(best.metric)}</b> (${plural(best.r.boardsNeeded, 'board')})` +
+      (pack.feasible ? ` — <span class="save">save ${fmtMoney(pack.totalCost - best.metric)}</span>` : '') + `</span>
+      <button class="btn btn-good btn-sm" type="button" data-use="${best.key}|${best.len}">Switch to ${bName}</button></div>`);
+  } else if (pack.feasible) {
+    rows.push(`<div class="hero-row ok"><span class="ico">✓</span><span class="grow">This is the cheapest single board size for this order at your current prices.</span></div>`);
+  }
+  const thin = types.filter(t => board.actualThickness > t.thickness + 0.01);
+  if (pack.feasible && thin.length)
+    rows.push(`<div class="hero-row warn"><span class="ico">ℹ</span><span class="grow">Board is ${fmtIn(board.actualThickness)} thick — plane stripes after cutting: ${thin.map(t => `${t.letter} to <b>${fmtIn(t.thickness, true)}</b>`).join(', ')}.</span></div>`);
+  $('heroRows').innerHTML = rows.join('');
+}
+
+function renderFactsOrder(C) {
+  const { pack, types } = C;
+  const f = (k, v, s) => `<div class="fact"><div class="k">${k}</div><div class="v num">${v}</div><div class="s">${s || ''}</div></div>`;
+  if (!pack.feasible) { $('facts').innerHTML = ''; return; }
+  const flags = types.reduce((s, t) => s + t.qty, 0);
+  const need = types.reduce((s, t) => s + t.qty * t.stripes, 0);
+  $('facts').innerHTML =
+    f('Flags in order', flags, orderSummaryText(types)) +
+    f('Stripes', need, `${pack.totalStripes - need} spare cut`) +
+    f('Boards', pack.boardsNeeded, `${pack.groups.length} different layout${pack.groups.length === 1 ? '' : 's'}`) +
+    f('Wood used', `${Math.round(pack.effPct)}%`, 'turned into stripes');
+}
+
+function groupLabel(g) { return g.from === g.to ? `Board ${g.from}` : `Boards ${g.from}–${g.to}`; }
+
+function renderLayoutPicker(C) {
+  const el = $('layoutPick');
+  if (C.mode !== 'order' || !C.pack.feasible || C.pack.groups.length < 2) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  const idx = Math.min(state.layoutIdx, C.pack.groups.length - 1);
+  el.innerHTML = C.pack.groups.map((g, i) => `<button type="button" class="chip ${i === idx ? 'on' : ''}" data-layout="${i}">${groupLabel(g)}</button>`).join('');
+}
+
+function orderDiagramSVG(C, g) {
+  const { board, pack, types } = C;
+  const tmap = Object.fromEntries(types.map(t => [t.key, t]));
+  const L = board.boardLength, BW = board.actualWidth;
+  const rk = state.ripKerf, ck = state.crossKerf, et = state.endTrimPerEnd, ed = state.edgeTrimPerSide;
+  const W = 1000, padL = 40, padR = 96, padT = 66, padB = 70;
+  const drawW = W - padL - padR, xs = drawW / L;
+  const drawH = Math.min(300, Math.max(130, BW * 26)), ys = drawH / BW, H = padT + drawH + padB;
+  const X = x => padL + x * xs, Y = y => padT + y * ys;
+  const r = (x, y, w, h, cls, st = '') => `<rect x="${X(x).toFixed(1)}" y="${Y(y).toFixed(1)}" width="${Math.max(0, w * xs).toFixed(1)}" height="${Math.max(0, h * ys).toFixed(1)}" class="${cls}" ${st}/>`;
+  const t = (x, y, s, cls, extra = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="${cls}" ${extra}>${s}</text>`;
+  const hdim = (x1, x2, y, label) => { const a = X(x1), b = X(x2);
+    return `<path class="d-dim" d="M${a} ${y - 6}V${y + 6}M${b} ${y - 6}V${y + 6}M${a} ${y}H${b}"/>` + t((a + b) / 2, y - 9, label, 'd-txt-b', 'text-anchor="middle"'); };
+  let s = `<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <rect width="8" height="8" class="d-hatch-bg"/><line x1="0" y1="0" x2="0" y2="8" class="d-hatch-line"/></pattern></defs>`;
+  s += r(0, 0, L, BW, 'd-board');
+  if (et > 0) s += r(0, 0, et, BW, 'd-trim') + r(L - et, 0, et, BW, 'd-trim');
+  if (ed > 0) s += r(0, 0, L, ed, 'd-trim') + r(0, BW - ed, L, ed, 'd-trim');
+  const x0 = et, y0 = ed, uW = pack.usableWidth;
+  for (const sec of g.board.sections) {
+    let y = 0;
+    for (const st of sec.strips) {
+      const ty = tmap[st.key];
+      for (let i = 0; i < st.n; i++) {
+        for (let k = 0; k < st.pieces; k++) {
+          const px = x0 + sec.x + k * (st.pieceLen + ck);
+          s += r(px, y0 + y, st.pieceLen, st.width, 'd-pc', `style="fill:${ty.color};stroke:${ty.edge};stroke-width:1"`);
+          const wpx = st.pieceLen * xs, hpx = st.width * ys;
+          if (hpx >= 10 && wpx >= 18) s += t(X(px + st.pieceLen / 2), Y(y0 + y + st.width / 2), ty.letter, 'd-pnum', `style="fill:#1c1917;font-size:${Math.max(9, Math.min(15, hpx * 0.62))}px"`);
+        }
+        const usedL = st.pieces * (st.pieceLen + ck) - ck;
+        if (sec.length - usedL > 0.1) s += r(x0 + sec.x + usedL + ck, y0 + y, sec.length - usedL - ck, st.width, 'd-scrap');
+        y += st.width + rk;
+      }
+    }
+    if (uW - sec.usedW > 0.05) s += r(x0 + sec.x, y0 + sec.usedW + (sec.usedW > 0 ? rk : 0), sec.length, Math.max(0, uW - sec.usedW - (sec.usedW > 0 ? rk : 0)), 'd-scrap');
+  }
+  // Leftover end
+  const lastEnd = g.board.sections.reduce((m, sec) => Math.max(m, sec.x + sec.length), 0);
+  if (g.board.leftoverL > 0.05) s += r(x0 + lastEnd + ck, y0, g.board.leftoverL, uW, 'd-scrap');
+  // Top dims: group consecutive equal-length pieces
+  const topY = padT - 18;
+  const secs = g.board.sections;
+  for (let i = 0; i < secs.length;) {
+    let j = i; while (j + 1 < secs.length && Math.abs(secs[j + 1].length - secs[i].length) < 1e-6) j++;
+    const n = j - i + 1, a = x0 + secs[i].x, b = x0 + secs[j].x + secs[j].length;
+    const lbl = n > 1 ? `${n} × ${fmtIn(secs[i].length)}` : fmtIn(secs[i].length);
+    if ((b - a) * xs > 40) s += hdim(a, b, topY, lbl);
+    i = j + 1;
+  }
+  const botY = padT + drawH + 30;
+  s += hdim(0, L, botY, '') + t(X(L / 2), botY + 26, `${fmtIn(L)} board (${fmtLen(L)})`, 'd-txt', 'text-anchor="middle"');
+  const rx = X(L) + 18;
+  s += `<path class="d-dim" d="M${rx - 6} ${Y(0)}H${rx + 6}M${rx - 6} ${Y(BW)}H${rx + 6}M${rx} ${Y(0)}V${Y(BW)}"/>` + t(rx + 10, Y(BW / 2), fmtIn(BW), 'd-txt-b', 'dominant-baseline="central"');
+  return { svg: s, W, H, exaggerated: ys / xs > 1.3 };
+}
+
+function orderSteps(C, g) {
+  const { board, pack, types } = C;
+  const tmap = Object.fromEntries(types.map(t => [t.key, t]));
+  const b = g.board, st = [];
+  const lbl = ty => `${ty.letter} (${ty.key === 'custom' ? 'Custom' : ty.size})`;
+  if (state.endTrimPerEnd > 0) st.push({ t: 'Square the ends', d: `Trim ${fmtIn(state.endTrimPerEnd)} off each end. Board is now ${fmtIn(pack.usableLength)} long.` });
+  if (state.edgeTrimPerSide > 0) st.push({ t: 'Rip off the rounded edges', d: `Remove ${fmtIn(state.edgeTrimPerSide)} from each edge. Board is now ${fmtIn(pack.usableWidth)} wide.` });
+  // Crosscut list
+  const secs = b.sections, parts = [];
+  for (let i = 0; i < secs.length;) {
+    let j = i; while (j + 1 < secs.length && Math.abs(secs[j + 1].length - secs[i].length) < 1e-6) j++;
+    parts.push(`${j - i + 1} × ${fmtIn(secs[i].length, true)}`); i = j + 1;
+  }
+  st.push({ t: `Crosscut into ${plural(secs.length, 'piece')}: ${parts.join(', ')}`, d: 'Measure each cut from the squared end.' + (b.leftoverL > 0.5 ? ` The last ${fmtIn(b.leftoverL)} is leftover.` : '') });
+  // Rip each piece (group identical consecutive pieces)
+  const sig = sec => JSON.stringify([sec.length, sec.strips.map(x => [x.key, x.n, x.pieces])]);
+  for (let i = 0; i < secs.length;) {
+    let j = i; while (j + 1 < secs.length && sig(secs[j + 1]) === sig(secs[i])) j++;
+    const sec = secs[i], n = j - i + 1;
+    const lines = sec.strips.map(x => {
+      const ty = tmap[x.key];
+      return x.pieces > 1
+        ? `rip ${x.n} strip${x.n === 1 ? '' : 's'} at ${fmtIn(x.width, true)}, then cut each into ${x.pieces} × ${fmtIn(x.pieceLen, true)} → ${x.n * x.pieces} ${lbl(ty)}`
+        : `rip ${x.n} strip${x.n === 1 ? '' : 's'} at ${fmtIn(x.width, true)} → ${x.n} ${lbl(ty)}`;
+    });
+    st.push({ t: `${n > 1 ? `Each of the ${n} pieces` : 'The piece'} at ${fmtIn(sec.length, true)}`, d: lines.join('; then ') + '.' + (n > 1 ? ' Same for every one of these pieces.' : '') });
+    i = j + 1;
+  }
+  const thin = types.filter(t => b.counts[t.key] && board.actualThickness > t.thickness + 0.01);
+  if (thin.length) st.push({ t: 'Plane stripes to thickness', d: thin.map(t => `${lbl(t)} to ${fmtIn(t.thickness, true)}`).join(', ') + '.' });
+  st.push({ t: `This board makes: ${types.filter(t => b.counts[t.key]).map(t => `${b.counts[t.key]} ${t.letter}`).join(' + ')}`, d: g.to > g.from ? `Repeat for ${groupLabel(g).toLowerCase()}.` : '' });
+  return st;
+}
+
+function renderOrderLegend(C) {
+  return C.types.map(t => `<span><i style="background:${t.color};border-color:${t.edge}"></i><b>${t.letter}</b> = ${shortName(t)} (${fmtIn(t.width, true)} × ${fmtIn(t.length, true)})</span>`).join('') +
+    `<span><i style="background:var(--trim);border-color:var(--trim)"></i>Trimmed off</span><span><i style="background:var(--scrap);border-color:var(--line2)"></i>Scrap</span>`;
+}
+
+function renderOrderLines() {
+  const box = $('orderLines');
+  const a = document.activeElement;
+  if (box.contains(a) && (a.tagName === 'INPUT' || a.tagName === 'SELECT')) return; // don't rebuild while typing
+  const opts = key => Object.values(FLAG_PRESETS).map(p => `<option value="${p.key}" ${p.key === key ? 'selected' : ''}>${p.size.split(' ')[0]} — ${p.short}"</option>`).join('') +
+    `<option value="custom" ${key === 'custom' ? 'selected' : ''}>Custom (${frac(state.customStripe.width).text}" × ${frac(state.customStripe.length).text}")</option>`;
+  const types = orderTypes();
+  const letterOf = key => (types.find(t => t.key === key) || {});
+  box.innerHTML = state.orderLines.map((l, i) => {
+    const ty = letterOf(l.key);
+    return `<div class="oline">
+      <span class="swatch" style="background:${ty.color || 'var(--line)'};border-color:${ty.edge || 'var(--line2)'}">${ty.letter || ''}</span>
+      <select class="field" data-oline-key="${i}" aria-label="Flag size">${opts(l.key)}</select>
+      <input class="field num" type="number" min="1" max="500" data-oline-qty="${i}" value="${l.qty}" inputmode="numeric" aria-label="How many" />
+      <button type="button" class="mini del" data-oline-del="${i}" aria-label="Remove">✕</button>
+    </div>`;
+  }).join('') || '<div class="hint">No flags yet — add a size below.</div>';
+}
+
+// =========================================================================
+// PROFIT
+// =========================================================================
+function econ(key) { return { sell: 0, supplies: 0, hours: 0, ...(state.sizeEcon[key] || {}) }; }
+
+function profitLines(C) {
+  if (!C.res.feasible) return null;
+  if (C.mode === 'order') {
+    const vol = t => t.qty * t.stripes * t.width * t.length * t.thickness;
+    const total = C.types.reduce((s, t) => s + vol(t), 0) || 1;
+    return { lumberTotal: C.pack.totalCost, lines: C.types.map(t => ({ key: t.key, spec: t, qty: t.qty, lumberEach: C.pack.totalCost * vol(t) / total / t.qty })) };
+  }
+  const key = FLAG_PRESETS[state.flagKey] ? state.flagKey : 'custom';
+  const qty = state.planMode === 'boards' ? C.res.completeFlagsMade : state.flagsToBuild;
+  return { lumberTotal: C.res.totalCost, lines: qty > 0 ? [{ key, spec: specFor(key), qty, lumberEach: C.res.totalCost / qty }] : [] };
+}
+
+function profitTotals(P) {
+  const T = { sales: 0, supplies: 0, hours: 0, flags: 0, lumber: P.lumberTotal, missingSale: false };
+  for (const l of P.lines) {
+    const e = econ(l.key);
+    T.sales += l.qty * e.sell; T.supplies += l.qty * e.supplies; T.hours += l.qty * e.hours; T.flags += l.qty;
+    if (!(e.sell > 0)) T.missingSale = true;
+    if (!(e.hours > 0)) T.missingHours = true;
+  }
+  T.labor = T.hours * state.laborRate;
+  T.profit = T.sales - T.lumber - T.supplies - T.labor;
+  T.margin = T.sales > 0 ? T.profit / T.sales * 100 : 0;
+  T.perHour = T.hours > 0 && !T.missingHours ? (T.profit + T.labor) / T.hours : NaN;
+  return T;
+}
+
+function renderProfitHero(C) {
+  const P = profitLines(C);
+  if (!P || !P.lines.length) return;
+  const T = profitTotals(P);
+  if (T.sales <= 0) {
+    $('heroRows').insertAdjacentHTML('beforeend', `<div class="hero-row ok"><span class="ico">💰</span><span class="grow">Add your sale prices on the <b>Profit</b> tab to see what you make.</span>
+      <button class="btn btn-sm" type="button" data-tab="profit">Open Profit</button></div>`);
+    return;
+  }
+  const cls = T.profit >= 0 ? 'good' : 'bad';
+  $('heroRows').insertAdjacentHTML('beforeend', `<div class="hero-row ${cls === 'good' ? 'ok' : 'bad'}"><span class="ico">💰</span><span class="grow">
+    Profit <b class="${T.profit >= 0 ? 'save' : ''}">${fmtMoney(T.profit)}</b> on ${fmtMoney(T.sales)} sales · ${fmtMoney(T.profit / T.flags)} per flag · ${Math.round(T.margin)}% margin${T.missingSale ? ' · <i>some sizes have no sale price</i>' : ''}</span>
+    <button class="btn btn-sm" type="button" data-tab="profit">Details</button></div>`);
+}
+
+function renderProfit(C) {
+  const P = profitLines(C);
+  const body = $('profitBody');
+  if (!P || !P.lines.length) { body.innerHTML = `<div class="callout neutral"><h3>Nothing to price yet</h3><p>Pick a board that works for your flags first.</p></div>`; return; }
+  const T = profitTotals(P);
+  const sig = JSON.stringify(P.lines.map(l => [l.key, l.qty]));
+  const focusedInside = body.contains(document.activeElement) && body.dataset.sig === sig;
+  const cell = (k, v) => { const el = body.querySelector(`[data-cell="${k}"]`); if (el) el.innerHTML = v; };
+  const lineProfit = l => { const e = econ(l.key); return e.sell - l.lumberEach - e.supplies - e.hours * state.laborRate; };
+  const summary = () => T.sales > 0
+    ? `<div class="callout ${T.profit >= 0 ? 'good' : 'neutral'}"><h3>${T.profit >= 0 ? 'Profit' : 'Loss'}: ${fmtMoney(T.profit)}</h3>
+        <p>${fmtMoney(T.profit / T.flags)} per flag · ${Math.round(T.margin)}% margin${isFinite(T.perHour) ? ` · you earn about <b>${fmtMoney(T.perHour)}/hour</b> for your time` : ''}</p></div>`
+    : `<div class="callout neutral"><h3>What do you sell each size for?</h3><p>Fill in the <b>Sells for</b> column. Supplies (paint, stain, glue, hardware) and hours are optional.</p></div>`;
+  const breakdown = () => `
+    <tr><td>Sales</td><td class="num">${fmtMoney(T.sales)}</td></tr>
+    <tr><td>− Lumber <small>(${plural(C.res.boardsNeeded === Infinity ? 0 : (C.mode === 'order' ? C.pack.boardsNeeded : (state.planMode === 'boards' ? state.boardsToBuy : C.res.boardsNeeded)), 'board')}, spares included)</small></td><td class="num">${fmtMoney(T.lumber)}</td></tr>
+    <tr><td>− Supplies</td><td class="num">${fmtMoney(T.supplies)}</td></tr>
+    <tr><td>− Your time <small>(${Number(T.hours.toFixed(2))} hr × ${fmtMoney(state.laborRate)}/hr)</small></td><td class="num">${fmtMoney(T.labor)}</td></tr>
+    <tr><td><b>Profit</b></td><td class="num" style="color:${T.profit >= 0 ? 'var(--good)' : 'var(--bad)'}">${fmtMoney(T.profit)}</td></tr>`;
+
+  if (focusedInside) {
+    cell('summary', summary()); cell('breakdown', breakdown());
+    P.lines.forEach(l => { cell('lum-' + l.key, fmtMoney(l.lumberEach)); const p = lineProfit(l); cell('pr-' + l.key, `<span class="${p >= 0 ? 'save' : 'more'}">${fmtMoney(p)}</span>`); });
+    return;
+  }
+  body.dataset.sig = sig;
+  const inp = (key, field, val, step) => `<input class="field num econ" data-econ="${key}|${field}" value="${val || ''}" placeholder="0" inputmode="decimal" step="${step}" aria-label="${field}"/>`;
+  body.innerHTML = `
+    <div data-cell="summary">${summary()}</div>
+    <div class="table-scroll" style="margin-top:16px"><table class="ctable">
+      <thead><tr><th>Flag</th><th class="r">Qty</th><th>Sells for</th><th>Supplies</th><th>Hours</th><th class="r">Lumber</th><th class="r">Profit</th></tr>
+      <tr><th colspan="2"></th><th colspan="3" style="font-weight:500;padding-top:0">each flag</th><th class="r" style="font-weight:500;padding-top:0">each</th><th class="r" style="font-weight:500;padding-top:0">each</th></tr></thead>
+      <tbody>${P.lines.map(l => { const e = econ(l.key); const p = lineProfit(l);
+        return `<tr><td class="bname">${shortName(l.spec)}</td><td class="r num">${l.qty}</td>
+          <td><div class="money"><span>$</span>${inp(l.key, 'sell', e.sell)}</div></td>
+          <td><div class="money"><span>$</span>${inp(l.key, 'supplies', e.supplies)}</div></td>
+          <td>${inp(l.key, 'hours', e.hours)}</td>
+          <td class="r num" data-cell="lum-${l.key}">${fmtMoney(l.lumberEach)}</td>
+          <td class="r num" data-cell="pr-${l.key}"><span class="${p >= 0 ? 'save' : 'more'}">${fmtMoney(p)}</span></td></tr>`; }).join('')}</tbody>
+    </table></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap">
+      <label class="lbl" for="laborRate" style="margin:0">Value of your time</label>
+      <div class="money" style="width:110px"><span>$</span><input class="field num econ" id="laborRate" data-econ="_|rate" value="${state.laborRate || ''}" placeholder="0" inputmode="decimal"/></div>
+      <span class="hint" style="margin:0">per hour — leave at 0 to see profit before paying yourself</span>
+    </div>
+    <table class="kv" data-cell="breakdown">${breakdown()}</table>
+    <div class="hint" style="margin-top:10px">Lumber per flag splits the board cost by how much wood each size uses. Prices per size are remembered for next time.</div>`;
+}
+
+function renderPrintOrder(C) {
+  const { pack, board, types } = C;
+  const name = boardName(board.lumberKey, board.boardLength);
+  const date = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  const fixSvg = (svg, i) => svg.replace('id="hatch"', `id="hatchP${i}"`).split('class="d-scrap"').join(`class="d-scrap" style="fill:url(#hatchP${i})"`);
+  let html = `<h1>Cut list — mixed order</h1><div class="p-sub">${date}</div>
+    <div class="p-grid">
+      <div><span>Order:</span> <b>${orderSummaryText(types) || '—'}</b></div>
+      <div><span>Buy:</span> <b>${pack.feasible ? `${pack.boardsNeeded} × ${name}` : name + " (won't work)"}</b></div>
+      ${types.map(t => `<div><span>${t.letter}:</span> <b>${shortName(t)}</b> — ${t.qty} flag${t.qty === 1 ? '' : 's'}, ${t.qty * t.stripes} stripes at ${fmtIn(t.width, true)} × ${fmtIn(t.thickness, true)} × ${fmtIn(t.length, true)}</div>`).join('')}
+      <div><span>Cost:</span> <b>${pack.feasible ? `${fmtMoney(pack.totalCost)} (${fmtMoney(board.unitPrice)} each)` : '—'}</b></div>
+      <div><span>Saw:</span> <b>kerf ${fmtIn(state.ripKerf)}, edge trim ${fmtIn(state.edgeTrimPerSide)}, end trim ${fmtIn(state.endTrimPerEnd)}</b></div>
+    </div>`;
+  if (pack.feasible) {
+    pack.groups.forEach((g, i) => {
+      const d = orderDiagramSVG(C, g);
+      const steps = orderSteps(C, g);
+      html += `<div style="break-inside:avoid"><h2>${groupLabel(g)}</h2><svg viewBox="0 0 ${d.W} ${d.H}">${fixSvg(d.svg, i)}</svg></div>
+        <ol>${steps.map(s => `<li><span class="box"></span><div><b>${s.t}</b>${s.d ? `<p>${s.d}</p>` : ''}</div></li>`).join('')}</ol>`;
+    });
+    html += `<h2>Boards done</h2><div class="boards">${Array.from({ length: Math.min(pack.boardsNeeded, 60) }, (_, i) => `<span><span class="box"></span>Board ${i + 1}</span>`).join('')}</div>`;
+  }
+  html += `<h2>Notes</h2><div class="notes"></div>`;
+  $('printSheet').innerHTML = html;
+}
+
+// =========================================================================
+// COMPARE BOARDS
+// =========================================================================
+function renderCompare(C) {
+  const { options, best, res, metricOf } = C;
+  const g = state.compareGroup;
+  let list = options.filter(o => g === 'all' || o.key.startsWith(g));
+  // Make sure the selected board is always visible
+  if (!list.some(o => o.isSelected) && state.lumberKey !== 'custom') {
+    const s = options.find(o => o.isSelected); if (s) list.push(s);
+  }
+  list.sort((a, b) => (a.metric - b.metric) || (b.r.totalPrimaryStripes - a.r.totalPrimaryStripes));
+  const boardsMode = state.planMode === 'boards';
+  const orderMode = C.mode === 'order';
+  $('cmpTitle').textContent = boardsMode ? 'Every board, lowest cost per stripe first' : 'Every board, cheapest first';
+  $('cmpSub').textContent = orderMode ? `For your mixed order: ${orderSummaryText(C.types)}` : boardsMode
+    ? `Buying ${plural(state.boardsToBuy, 'board')} of each`
+    : `For ${plural(state.flagsToBuild, 'flag')} (${state.flagsToBuild * state.stripesPerFlag} stripes)`;
+  document.querySelector('#panel-compare th:nth-child(3)').textContent = orderMode ? 'Stripes cut' : 'Stripes / board';
+  $('cmpCostHead').textContent = boardsMode ? 'Per stripe' : 'Total';
+  const maxM = Math.max(...list.filter(o => o.r.feasible).map(o => o.metric), 0.01);
+
+  $('cmpBody').innerHTML = list.map(o => {
+    const isBest = best && o.r.feasible && Math.abs(o.metric - best.metric) < 0.005;
+    const cls = [o.isSelected ? 'sel' : '', (!o.isSelected && isBest) ? 'best' : '', o.r.feasible ? '' : 'na'].join(' ');
+    const badge = (o.isSelected ? '<span class="badge badge-sel">YOURS</span>' : '') + (isBest ? '<span class="badge badge-best">CHEAPEST</span>' : '');
+    const price = `<input class="field num price" data-price="${o.key}|${o.len}" value="${o.cfg.unitPrice.toFixed(2)}" inputmode="decimal" aria-label="Price for ${boardName(o.key, o.len)}"/>`;
+    if (!o.r.feasible) {
+      return `<tr class="${cls}"><td><button type="button" class="bname" data-use="${o.key}|${o.len}" style="border:0;background:none;padding:0;color:inherit">${boardName(o.key, o.len)}</button></td>
+        <td>${price}</td><td colspan="5" style="font-size:13px">Won't work — ${o.r.reason.toLowerCase()}</td></tr>`;
+    }
+    let diff = '';
+    if (o.isSelected) diff = '<span style="color:var(--muted)">—</span>';
+    else if (res.feasible) {
+      const dv = boardsMode ? o.metric - C.selMetric : o.r.totalCost - res.totalCost;
+      diff = Math.abs(dv) < 0.005 ? '<span style="color:var(--muted)">same</span>'
+        : dv < 0 ? `<span class="save">save ${fmtMoney(-dv)}</span>` : `<span class="more">+${fmtMoney(dv)}</span>`;
+    }
+    return `<tr class="${cls}">
+      <td><button type="button" class="bname" data-use="${o.key}|${o.len}" style="border:0;background:none;padding:0;color:inherit;text-decoration:underline dotted;text-underline-offset:3px">${boardName(o.key, o.len)}</button>${badge}</td>
+      <td>${price}</td>
+      <td class="r num hide-sm">${o.r.stripesPerBoard}</td>
+      <td class="r num">${o.r.boardsNeeded}</td>
+      <td class="r num"><b>${fmtMoney(o.metric)}</b></td>
+      <td class="hide-sm"><div class="bar"><span style="width:${(o.metric / maxM * 100).toFixed(1)}%"></span></div></td>
+      <td class="r num">${diff}</td></tr>`;
+  }).join('');
+}
+
+// =========================================================================
+// OFFCUTS
+// =========================================================================
+function renderOffcuts(C) {
+  const { res, target, board } = C;
+  const pill = $('offPill');
+  if (C.mode === 'order') {
+    pill.hidden = true;
+    $('offcutBody').innerHTML = `<div class="callout neutral"><h3>Already handled in mixed orders</h3><p>Leftover space on each board is filled with the smaller flags in your order automatically. Anything still left over is shown as scrap on the cut plan.</p></div>`;
+    return;
+  }
+  pill.hidden = !(res.feasible && res.offcutPerBoard > 0);
+  pill.textContent = '+' + res.totalOffcutStripes;
+  if (!res.feasible) { $('offcutBody').innerHTML = `<div class="callout neutral"><h3>Pick a board that works first</h3></div>`; return; }
+
+  let head;
+  if (res.offcutPerBoard > 0) {
+    const need = target.stripes, have = res.totalOffcutStripes;
+    let line;
+    if (res.completeOffcutFlags > 0) line = `That's <b>${plural(res.completeOffcutFlags, 'complete ' + target.name + ' flag')}</b>` + (res.spareOffcutStripes ? ` + ${res.spareOffcutStripes} spare stripes.` : '.');
+    else line = `Not quite a full flag yet — you need ${need}, so you're <b>${need - have} short</b>.`;
+    head = `<div class="callout good"><h3>+${have} bonus stripes for ${target.name} flags</h3><p>${line}</p></div>`;
+    const canCutDown = state.stripeLength + 1e-6 >= target.length && state.stripeWidth + 1e-6 >= target.width;
+    const spare = state.planMode === 'flags' ? res.extraPrimaryStripes : res.spareAfterCompleteFlags;
+    if (canCutDown && spare > 0) {
+      const extra = Math.floor((res.spareOffcutStripes + spare) / target.stripes);
+      if (extra > 0) head += `<div class="callout neutral" style="margin-top:10px"><b>💡 Tip:</b> you'll have ${plural(spare, 'spare ' + fmtIn(state.stripeLength, true) + ' stripe')}${state.planMode === 'flags' ? ' beyond what you need' : ''}. Cut them down to ${fmtIn(target.length, true)} and combine with the leftovers to make <b>${plural(extra, 'more ' + target.name + ' flag')}</b>.</div>`;
+    }
+  } else {
+    head = `<div class="callout neutral"><h3>No bonus stripes for ${target.name} flags</h3><p>The leftovers on this board are too small${!res.offcutThickOk ? ' (board is too thin)' : ''}. Try another flag size in the menu above.</p></div>`;
+  }
+  const row = (k, v, sub) => `<tr><td>${k}${sub ? `<br><small>${sub}</small>` : ''}</td><td class="num">${v}</td></tr>`;
+  $('offcutBody').innerHTML = head + `<table class="kv">
+    ${row('End piece', res.endRecovered ? `+${res.endRecovered} per board` : 'scrap', `${fmtIn(res.endAvailL)} long × ${fmtIn(res.endAvailW)} wide`)}
+    ${row('Edge strip left after ripping', res.sideRecovered ? `+${res.sideRecovered} per board` : 'scrap', `${fmtIn(res.sideAvailW)} wide × ${fmtIn(res.sideAvailL)} long`)}
+    ${row('Bonus stripe size', `${fmtIn(target.width, true)} × ${fmtIn(target.thickness, true)} × ${fmtIn(target.length, true)}`)}
+    ${row('Wood turned into stripes', `${Math.round(res.primaryEffPct)}% → ${Math.round(res.combinedEffPct)}%`, 'flag stripes only → including bonus stripes')}
+  </table>`;
+}
+
+// =========================================================================
+// PRINT SHEET
+// =========================================================================
+function renderPrint(C, diag, steps) {
+  const { res, board } = C;
+  const nb = state.planMode === 'boards' ? state.boardsToBuy : res.boardsNeeded;
+  const name = boardName(board.lumberKey, board.boardLength);
+  const date = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  const goal = state.planMode === 'boards'
+    ? `${res.completeFlagsMade} flags from ${plural(state.boardsToBuy, 'board')}`
+    : `${plural(state.flagsToBuild, 'flag')} — ${res.totalStripesNeeded} stripes`;
+  const boxes = res.feasible ? Array.from({ length: Math.min(nb, 60) }, (_, i) => `<span><span class="box"></span>Board ${i + 1}</span>`).join('') : '';
+  $('printSheet').innerHTML = `
+    <h1>Cut list — ${flagTitle()}</h1>
+    <div class="p-sub">${date}</div>
+    <div class="p-grid">
+      <div><span>Build:</span> <b>${goal}</b></div>
+      <div><span>Buy:</span> <b>${res.feasible ? `${nb} × ${name}` : name + ' (won\'t work)'}</b></div>
+      <div><span>Stripe:</span> <b>${fmtIn(state.stripeWidth, true)} wide × ${fmtIn(state.stripeThickness, true)} thick × ${fmtIn(state.stripeLength, true)} long</b></div>
+      <div><span>Cost:</span> <b>${res.feasible ? `${fmtMoney(res.totalCost)} (${fmtMoney(board.unitPrice)} each)` : '—'}</b></div>
+      <div><span>Per board:</span> <b>${res.stripesPerBoard} stripes${res.offcutPerBoard ? ` + ${res.offcutPerBoard} bonus` : ''}</b></div>
+      <div><span>Saw:</span> <b>kerf ${fmtIn(state.ripKerf)}, edge trim ${fmtIn(state.edgeTrimPerSide)}, end trim ${fmtIn(state.endTrimPerEnd)}</b></div>
+    </div>
+    <svg viewBox="0 0 ${diag.W} ${diag.H}">${diag.svg.replace('id="hatch"', 'id="hatchP"').split('class="d-scrap"').join('class="d-scrap" style="fill:url(#hatchP)"')}</svg>
+    <h2>Steps (same for every board)</h2>
+    <ol>${steps.map(s => `<li><span class="box"></span><div><b>${s.t}</b><p>${s.d}</p></div></li>`).join('')}</ol>
+    ${boxes ? `<h2>Boards done</h2><div class="boards">${boxes}</div>` : ''}
+    <h2>Notes</h2><div class="notes"></div>`;
+}
+
+// =========================================================================
+// RENDER
+// =========================================================================
+function render() {
+  const C = compute();
+  renderSummary(C);
+  renderFacts(C);
+  const diag = renderDiagram(C);
+  const steps = renderSteps(C);
+  renderCompare(C);
+  renderOffcuts(C);
+  renderProfitHero(C);
+  renderProfit(C);
+  renderLayoutPicker(C);
+  if (C.mode === 'order') renderPrintOrder(C); else renderPrint(C, diag, steps);
+  syncControls(C);
+}
+
+function syncControls(C) {
+  document.documentElement.dataset.theme = state.theme;
+  $('themeLabel').textContent = state.theme === 'dark' ? 'Light' : 'Dark';
+  document.querySelectorAll('.flag-opt').forEach(b => b.classList.toggle('on', b.dataset.flag === state.flagKey));
+  $('flagMeta').textContent = `${state.stripesPerFlag} stripes`;
+  document.querySelectorAll('[data-plan]').forEach(b => b.classList.toggle('on', b.dataset.plan === state.planMode));
+  const boardsMode = state.planMode === 'boards';
+  const orderMode = state.planMode === 'order';
+  $('flagCard').hidden = orderMode;
+  $('orderBox').hidden = !orderMode;
+  $('singleQty').hidden = orderMode;
+  $('qtyHint').hidden = orderMode;
+  $('qtyCardTitle').textContent = orderMode ? 'Order' : 'How many';
+  if (orderMode) {
+    renderOrderLines();
+    const types = orderTypes();
+    $('orderTotal').textContent = types.length ? `${plural(types.reduce((s, t) => s + t.qty, 0), 'flag')} · ${types.reduce((s, t) => s + t.qty * t.stripes, 0)} stripes` : '';
+    $('legend').innerHTML = renderOrderLegend(C);
+  } else {
+    $('legend').innerHTML = `<span><i style="background:var(--piece);border-color:var(--piece-edge)"></i>Flag stripe</span>
+      <span><i style="background:var(--off);border-color:var(--off-edge)"></i>Bonus stripe from offcut</span>
+      <span><i style="background:var(--trim);border-color:var(--trim)"></i>Trimmed off</span>
+      <span><i style="background:var(--scrap);border-color:var(--line2)"></i>Scrap</span>`;
+  }
+  let stepNo = 0;
+  document.querySelectorAll('aside .step').forEach(s => { if (!s.closest('[hidden]')) s.textContent = ++stepNo; });
+  $('qtyLabel').textContent = boardsMode ? 'Boards I have' : 'Flags to build';
+  if (document.activeElement !== $('qty')) $('qty').value = boardsMode ? state.boardsToBuy : state.flagsToBuild;
+  $('qtyHint').textContent = boardsMode ? 'Shows how many flags you can make from these boards.' : `${state.flagsToBuild * state.stripesPerFlag} stripes needed`;
+  $('customDims').hidden = state.lumberKey !== 'custom';
+  document.querySelectorAll('#lenChips .chip').forEach(b => b.classList.toggle('on', b.dataset.len === state.boardLengthMode));
+  $('customLenRow').hidden = state.boardLengthMode !== 'custom';
+  $('priceFor').textContent = `— ${boardName(state.lumberKey, state.boardLength)}`;
+  if (document.activeElement !== $('price')) $('price').value = C.board.unitPrice.toFixed(2);
+  document.querySelectorAll('[data-chipfor]').forEach(g => {
+    const v = state[g.dataset.chipfor];
+    g.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', Math.abs(+b.dataset.v - v) < 1e-4));
+  });
+  $('shopMeta').textContent = `${fmtIn(state.ripKerf)} kerf`;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === state.tab));
+  ['plan', 'compare', 'offcuts', 'profit'].forEach(t => $('panel-' + t).hidden = t !== state.tab);
+  document.querySelectorAll('#cmpGroup .chip').forEach(b => b.classList.toggle('on', b.dataset.g === state.compareGroup));
+  if (document.activeElement !== $('offcutTargetMode')) $('offcutTargetMode').value = state.offcutTargetMode;
+  if (document.activeElement !== $('lumberKey')) $('lumberKey').value = state.lumberKey;
+  // Inch fields (don't fight the user while typing)
+  document.querySelectorAll('[data-inch]').forEach(inp => {
+    if (document.activeElement !== inp) { inp.value = fmtEdit(state[inp.dataset.inch]); inp.classList.remove('invalid'); }
+  });
+  if (document.activeElement !== $('stripesPerFlag')) $('stripesPerFlag').value = state.stripesPerFlag;
+}
+
+// =========================================================================
+// EVENTS
+// =========================================================================
+function commit() { saveState(); render(); }
+function syncCustom() {
+  state.customStripe = { length: state.stripeLength, width: state.stripeWidth, thickness: state.stripeThickness, stripes: state.stripesPerFlag };
+}
+
+function useBoard(key, len) {
+  state.lumberKey = key;
+  const p = LUMBER_PRESETS[key];
+  if (p) { state.actualThickness = p.thick; state.actualWidth = p.width; }
+  state.boardLength = len;
+  state.boardLengthMode = STANDARD_LENGTHS.includes(len) ? String(len) : 'custom';
+  commit();
+}
+
+function init() {
+  // Build option lists
+  $('flagOpts').innerHTML = Object.values(FLAG_PRESETS).map(p =>
+    `<button type="button" class="flag-opt" data-flag="${p.key}"><b>${p.short}"</b><small>${p.size} · ${fmtIn(p.width)} strip</small></button>`).join('') +
+    `<button type="button" class="flag-opt" data-flag="custom"><b>Custom</b><small>Your own stripe size</small></button>`;
+  $('lumberKey').innerHTML = Object.entries(LUMBER_PRESETS).map(([k, p]) =>
+    `<option value="${k}">${k.replace('x', '×')} — actual ${fmtIn(p.thick)} × ${fmtIn(p.width)}</option>`).join('') +
+    `<option value="custom">Custom size…</option>`;
+  $('offcutTargetMode').innerHTML = `<option value="auto">Best fit (automatic)</option>` +
+    OFFCUT_CANDIDATES.map(k => `<option value="${k}">${FLAG_PRESETS[k].name}</option>`).join('');
+
+  document.addEventListener('click', e => {
+    const el = e.target.closest('button');
+    if (!el) return;
+    if (el.dataset.flag) {
+      state.flagKey = el.dataset.flag;
+      const p = FLAG_PRESETS[el.dataset.flag];
+      if (p) Object.assign(state, { stripeLength: p.length, stripeWidth: p.width, stripeThickness: p.thickness, stripesPerFlag: p.stripes });
+      else {
+        const c = state.customStripe;
+        Object.assign(state, { stripeLength: c.length, stripeWidth: c.width, stripeThickness: c.thickness, stripesPerFlag: c.stripes });
+        setTimeout(() => $('stripeLength').focus(), 0);
+      }
+      return commit();
+    }
+    if (el.dataset.layout) { state.layoutIdx = +el.dataset.layout; return commit(); }
+    if (el.dataset.olineStep) { const [i, d] = el.dataset.olineStep.split('|').map(Number); state.orderLines[i].qty = Math.max(1, Math.min(500, state.orderLines[i].qty + d)); return commit(); }
+    if (el.dataset.olineDel) { state.orderLines.splice(+el.dataset.olineDel, 1); return commit(); }
+    if (el.id === 'addLine') {
+      const used = new Set(state.orderLines.map(l => l.key));
+      const key = Object.keys(FLAG_PRESETS).find(k => !used.has(k)) || '25x13';
+      state.orderLines.push({ key, qty: 1 }); return commit();
+    }
+    if (el.dataset.plan) { state.planMode = el.dataset.plan; state.layoutIdx = 0; if (el.dataset.plan === 'order' && state.tab === 'offcuts') state.tab = 'plan'; return commit(); }
+    if (el.dataset.len) {
+      state.boardLengthMode = el.dataset.len;
+      if (el.dataset.len !== 'custom') state.boardLength = +el.dataset.len;
+      else setTimeout(() => $('boardLength').focus(), 0);
+      return commit();
+    }
+    if (el.dataset.v !== undefined && el.parentElement.dataset.chipfor) { state[el.parentElement.dataset.chipfor] = +el.dataset.v; return commit(); }
+    if (el.dataset.tab) { state.tab = el.dataset.tab; return commit(); }
+    if (el.dataset.g) { state.compareGroup = el.dataset.g; return commit(); }
+    if (el.dataset.use) { const [k, l] = el.dataset.use.split('|'); return useBoard(k, +l); }
+  });
+
+  // Inch inputs (accept fractions)
+  document.querySelectorAll('[data-inch]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const v = parseInches(inp.value);
+      const min = +(inp.dataset.min || 0), max = inp.dataset.max ? +inp.dataset.max : Infinity;
+      const ok = isFinite(v) && v >= min && v <= max && !(min > 0 && v <= 0);
+      inp.classList.toggle('invalid', !ok);
+      if (!ok) return;
+      const k = inp.dataset.inch;
+      state[k] = v;
+      if (['stripeLength', 'stripeWidth', 'stripeThickness'].includes(k)) { state.flagKey = 'custom'; syncCustom(); }
+      commit();
+    });
+    inp.addEventListener('blur', () => { inp.value = fmtEdit(state[inp.dataset.inch]); inp.classList.remove('invalid'); });
+  });
+
+  $('stripesPerFlag').addEventListener('input', e => {
+    const v = parseInt(e.target.value, 10);
+    if (v >= 1) { state.stripesPerFlag = v; state.flagKey = 'custom'; syncCustom(); commit(); }
+  });
+
+  const setQty = v => {
+    v = Math.max(1, Math.min(500, v | 0));
+    if (state.planMode === 'boards') state.boardsToBuy = v; else state.flagsToBuild = v;
+    $('qty').value = v; commit();
+  };
+  const curQty = () => state.planMode === 'boards' ? state.boardsToBuy : state.flagsToBuild;
+  $('qtyMinus').onclick = () => setQty(curQty() - 1);
+  $('qtyPlus').onclick = () => setQty(curQty() + 1);
+  $('qty').addEventListener('input', e => { const v = parseInt(e.target.value, 10); if (v >= 1) setQty(v); });
+  $('qty').addEventListener('blur', () => { $('qty').value = curQty(); });
+
+  $('lumberKey').addEventListener('change', e => {
+    const k = e.target.value; state.lumberKey = k;
+    const p = LUMBER_PRESETS[k];
+    if (p) { state.actualThickness = p.thick; state.actualWidth = p.width; }
+    commit();
+  });
+
+  $('price').addEventListener('input', e => { if (setBoardPrice(state.lumberKey, state.boardLength, e.target.value)) commit(); });
+  $('price').addEventListener('blur', () => render());
+
+  // Compare-table prices: re-render on change (not every keystroke, so the row order doesn't jump while typing)
+  $('cmpBody').addEventListener('change', e => {
+    const inp = e.target.closest('[data-price]'); if (!inp) return;
+    const [k, l] = inp.dataset.price.split('|');
+    if (setBoardPrice(k, +l, inp.value)) commit(); else render();
+  });
+  $('cmpBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-price]')) e.target.blur(); });
+
+  $('orderLines').addEventListener('change', e => {
+    const k = e.target.dataset.olineKey;
+    if (k !== undefined) { state.orderLines[+k].key = e.target.value; commit(); }
+  });
+  $('orderLines').addEventListener('input', e => {
+    const i = e.target.dataset.olineQty; if (i === undefined) return;
+    const v = parseInt(e.target.value, 10);
+    if (v >= 1) { state.orderLines[+i].qty = Math.min(500, v); commit(); }
+  });
+  $('orderLines').addEventListener('focusout', () => setTimeout(() => { if (!$('orderLines').contains(document.activeElement)) render(); }, 0));
+  $('profitBody').addEventListener('input', e => {
+    const d = e.target.dataset.econ; if (!d) return;
+    const [key, field] = d.split('|');
+    const raw = e.target.value.trim(), v = raw === '' ? 0 : parseFloat(raw);
+    if (!(v >= 0)) return;
+    if (field === 'rate') state.laborRate = v;
+    else state.sizeEcon[key] = { ...econ(key), [field]: v };
+    commit();
+  });
+  $('profitBody').addEventListener('focusout', () => setTimeout(() => { if (!$('profitBody').contains(document.activeElement)) render(); }, 0));
+  $('offcutTargetMode').addEventListener('change', e => { state.offcutTargetMode = e.target.value; commit(); });
+  $('themeBtn').onclick = () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; commit(); };
+  $('printBtn').onclick = () => {
+    render();
+    if (window.self !== window.top) {
+      const b = $('printBtn'); b.textContent = 'Printing needs the downloaded file';
+      setTimeout(() => { b.textContent = '🖨 Print cut list'; }, 3500);
+      return;
+    }
+    window.print();
+  };
+  let resetArmed = null;
+  $('resetBtn').onclick = () => {
+    const b = $('resetBtn');
+    if (!resetArmed) {
+      b.textContent = 'Reset all prices too? Click again';
+      resetArmed = setTimeout(() => { resetArmed = null; b.textContent = 'Reset'; }, 4000);
+      return;
+    }
+    clearTimeout(resetArmed); resetArmed = null; b.textContent = 'Reset';
+    const theme = state.theme; state = getDefaultState(); state.theme = theme; commit();
+  };
+
+  render();
+}
+init();
+</script>
+</body>
+</html>
