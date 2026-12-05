@@ -506,7 +506,7 @@ function getDefaultState() {
     compareGroup: '2x', tab: 'plan', theme: 'light',
     orderLines: [{ key: '25x13', qty: 2 }, { key: '17x9.5', qty: 3 }],
     customStripe: { length: 25, width: 1, thickness: 1, stripes: 13 },
-    sizeEcon: {}, laborRate: 0, layoutIdx: 0,
+    sizeEcon: {}, laborRate: 0, layoutIdx: 0, offcutUse: 'offcuts',
     prices: { ...DEFAULT_PRICES }
   };
 }
@@ -525,6 +525,7 @@ function loadState() {
     if (!['plan', 'compare', 'offcuts', 'profit'].includes(merged.tab)) merged.tab = 'plan';
     if (!['flags', 'boards', 'order'].includes(merged.planMode)) merged.planMode = 'flags';
     if (!Array.isArray(merged.orderLines)) merged.orderLines = def.orderLines;
+    if (!['none', 'offcuts', 'spares'].includes(merged.offcutUse)) merged.offcutUse = 'offcuts';
     if (!p.customStripe && merged.flagKey === 'custom')
       merged.customStripe = { length: merged.stripeLength, width: merged.stripeWidth, thickness: merged.stripeThickness, stripes: merged.stripesPerFlag };
     return merged;
@@ -1376,13 +1377,30 @@ function profitLines(C) {
   }
   const key = FLAG_PRESETS[state.flagKey] ? state.flagKey : 'custom';
   const qty = state.planMode === 'boards' ? C.res.completeFlagsMade : state.flagsToBuild;
-  return { lumberTotal: C.res.totalCost, lines: qty > 0 ? [{ key, spec: specFor(key), qty, lumberEach: C.res.totalCost / qty }] : [] };
+  const lines = qty > 0 ? [{ key, spec: specFor(key), qty, lumberEach: C.res.totalCost / qty }] : [];
+  const bonus = bonusFlags(C);
+  if (bonus && state.offcutUse !== 'none') {
+    const n = state.offcutUse === 'spares' ? bonus.withSpares : bonus.fromOffcuts;
+    if (n > 0) lines.push({ key: bonus.spec.key, spec: bonus.spec, qty: n, lumberEach: 0, bonus: true });
+  }
+  return { lumberTotal: C.res.totalCost, lines, bonus };
+}
+
+// Smaller flags you can make from the leftovers (single-size modes only)
+function bonusFlags(C) {
+  const r = C.res, t = C.target;
+  if (C.mode === 'order' || !r.feasible || !(r.offcutPerBoard > 0)) return null;
+  const spare = state.planMode === 'flags' ? r.extraPrimaryStripes : r.spareAfterCompleteFlags;
+  const canCutDown = state.stripeLength + 1e-6 >= t.length && state.stripeWidth + 1e-6 >= t.width;
+  const withSpares = canCutDown && spare > 0 ? Math.floor((r.totalOffcutStripes + spare) / t.stripes) : r.completeOffcutFlags;
+  return { spec: t, stripes: r.totalOffcutStripes, fromOffcuts: r.completeOffcutFlags, withSpares, spare: canCutDown ? spare : 0 };
 }
 
 function profitTotals(P) {
-  const T = { sales: 0, supplies: 0, hours: 0, flags: 0, lumber: P.lumberTotal, missingSale: false };
+  const T = { sales: 0, supplies: 0, hours: 0, flags: 0, bonusFlags: 0, lumber: P.lumberTotal, missingSale: false };
   for (const l of P.lines) {
     const e = econ(l.key);
+    if (l.bonus) T.bonusFlags += l.qty;
     T.sales += l.qty * e.sell; T.supplies += l.qty * e.supplies; T.hours += l.qty * e.hours; T.flags += l.qty;
     if (!(e.sell > 0)) T.missingSale = true;
     if (!(e.hours > 0)) T.missingHours = true;
@@ -1405,7 +1423,7 @@ function renderProfitHero(C) {
   }
   const cls = T.profit >= 0 ? 'good' : 'bad';
   $('heroRows').insertAdjacentHTML('beforeend', `<div class="hero-row ${cls === 'good' ? 'ok' : 'bad'}"><span class="ico">💰</span><span class="grow">
-    Profit <b class="${T.profit >= 0 ? 'save' : ''}">${fmtMoney(T.profit)}</b> on ${fmtMoney(T.sales)} sales · ${fmtMoney(T.profit / T.flags)} per flag · ${Math.round(T.margin)}% margin${T.missingSale ? ' · <i>some sizes have no sale price</i>' : ''}</span>
+    Profit <b class="${T.profit >= 0 ? 'save' : ''}">${fmtMoney(T.profit)}</b> on ${fmtMoney(T.sales)} sales · ${fmtMoney(T.profit / T.flags)} per flag · ${Math.round(T.margin)}% margin${T.bonusFlags ? ` · includes ${plural(T.bonusFlags, 'bonus flag')} from offcuts` : ''}${T.missingSale ? ' · <i>some sizes have no sale price</i>' : ''}</span>
     <button class="btn btn-sm" type="button" data-tab="profit">Details</button></div>`);
 }
 
@@ -1414,10 +1432,31 @@ function renderProfit(C) {
   const body = $('profitBody');
   if (!P || !P.lines.length) { body.innerHTML = `<div class="callout neutral"><h3>Nothing to price yet</h3><p>Pick a board that works for your flags first.</p></div>`; return; }
   const T = profitTotals(P);
-  const sig = JSON.stringify(P.lines.map(l => [l.key, l.qty]));
+  const sig = JSON.stringify([P.lines.map(l => [l.key, l.qty, !!l.bonus]), P.bonus && [P.bonus.spec.key, P.bonus.fromOffcuts, P.bonus.withSpares]]);
   const focusedInside = body.contains(document.activeElement) && body.dataset.sig === sig;
   const cell = (k, v) => { const el = body.querySelector(`[data-cell="${k}"]`); if (el) el.innerHTML = v; };
   const lineProfit = l => { const e = econ(l.key); return e.sell - l.lumberEach - e.supplies - e.hours * state.laborRate; };
+  const lumCell = l => l.bonus ? '<span class="save">free</span>' : fmtMoney(l.lumberEach);
+  const B = P.bonus;
+  const bonusBox = () => {
+    if (!B) return '';
+    const nm = shortName(B.spec);
+    const opt = (v, txt) => `<option value="${v}" ${state.offcutUse === v ? 'selected' : ''}>${txt}</option>`;
+    let note;
+    if (state.offcutUse === 'none') note = `Your offcuts make ${B.stripes} ${nm} stripes. They're not counted in the profit above.`;
+    else if (state.offcutUse === 'spares') note = B.withSpares > 0
+      ? `${B.stripes} offcut stripes + your ${B.spare} spare stripes cut down to ${fmtIn(B.spec.length, true)} → ${plural(B.withSpares, 'flag')}. Uses spares you'd otherwise keep.`
+      : `Even with your spare stripes there aren't enough for a full ${nm} flag (needs ${B.spec.stripes}).`;
+    else note = B.fromOffcuts > 0
+      ? `${B.stripes} offcut stripes → ${plural(B.fromOffcuts, 'complete flag')}${B.stripes % B.spec.stripes ? ` (${B.stripes % B.spec.stripes} left over)` : ''}.`
+      : `${B.stripes} offcut stripes — ${B.spec.stripes - B.stripes % B.spec.stripes} short of a full ${nm} flag.${B.withSpares > 0 ? ' Try “Offcuts + spare stripes”.' : ''}`;
+    return `<div class="callout neutral" style="margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <label class="lbl" for="offcutUse" style="margin:0;color:var(--text)">Bonus ${nm} flags from offcuts</label>
+      <select class="field" id="offcutUse" style="width:auto;padding:6px 9px;font-size:14px">
+        ${opt('none', "Don't count")}${opt('offcuts', `Offcuts only (${B.fromOffcuts})`)}${B.withSpares > B.fromOffcuts ? opt('spares', `Offcuts + spare stripes (${B.withSpares})`) : ''}
+      </select>
+      <div class="hint" style="margin:0;flex-basis:100%">${note} Change the bonus size on the <b>Offcuts</b> tab.</div></div>`;
+  };
   const summary = () => T.sales > 0
     ? `<div class="callout ${T.profit >= 0 ? 'good' : 'neutral'}"><h3>${T.profit >= 0 ? 'Profit' : 'Loss'}: ${fmtMoney(T.profit)}</h3>
         <p>${fmtMoney(T.profit / T.flags)} per flag · ${Math.round(T.margin)}% margin${isFinite(T.perHour) ? ` · you earn about <b>${fmtMoney(T.perHour)}/hour</b> for your time` : ''}</p></div>`
@@ -1431,7 +1470,7 @@ function renderProfit(C) {
 
   if (focusedInside) {
     cell('summary', summary()); cell('breakdown', breakdown());
-    P.lines.forEach(l => { cell('lum-' + l.key, fmtMoney(l.lumberEach)); const p = lineProfit(l); cell('pr-' + l.key, `<span class="${p >= 0 ? 'save' : 'more'}">${fmtMoney(p)}</span>`); });
+    P.lines.forEach((l, i) => { cell('lum-' + i, lumCell(l)); const p = lineProfit(l); cell('pr-' + i, `<span class="${p >= 0 ? 'save' : 'more'}">${fmtMoney(p)}</span>`); });
     return;
   }
   body.dataset.sig = sig;
@@ -1441,21 +1480,22 @@ function renderProfit(C) {
     <div class="table-scroll" style="margin-top:16px"><table class="ctable">
       <thead><tr><th>Flag</th><th class="r">Qty</th><th>Sells for</th><th>Supplies</th><th>Hours</th><th class="r">Lumber</th><th class="r">Profit</th></tr>
       <tr><th colspan="2"></th><th colspan="3" style="font-weight:500;padding-top:0">each flag</th><th class="r" style="font-weight:500;padding-top:0">each</th><th class="r" style="font-weight:500;padding-top:0">each</th></tr></thead>
-      <tbody>${P.lines.map(l => { const e = econ(l.key); const p = lineProfit(l);
-        return `<tr><td class="bname">${shortName(l.spec)}</td><td class="r num">${l.qty}</td>
+      <tbody>${P.lines.map((l, i) => { const e = econ(l.key); const p = lineProfit(l);
+        return `<tr><td class="bname">${shortName(l.spec)}${l.bonus ? '<span class="badge badge-best">FROM OFFCUTS</span>' : ''}</td><td class="r num">${l.qty}</td>
           <td><div class="money"><span>$</span>${inp(l.key, 'sell', e.sell)}</div></td>
           <td><div class="money"><span>$</span>${inp(l.key, 'supplies', e.supplies)}</div></td>
           <td>${inp(l.key, 'hours', e.hours)}</td>
-          <td class="r num" data-cell="lum-${l.key}">${fmtMoney(l.lumberEach)}</td>
-          <td class="r num" data-cell="pr-${l.key}"><span class="${p >= 0 ? 'save' : 'more'}">${fmtMoney(p)}</span></td></tr>`; }).join('')}</tbody>
+          <td class="r num" data-cell="lum-${i}">${lumCell(l)}</td>
+          <td class="r num" data-cell="pr-${i}"><span class="${p >= 0 ? 'save' : 'more'}">${fmtMoney(p)}</span></td></tr>`; }).join('')}</tbody>
     </table></div>
+    ${bonusBox()}
     <div style="display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap">
       <label class="lbl" for="laborRate" style="margin:0">Value of your time</label>
       <div class="money" style="width:110px"><span>$</span><input class="field num econ" id="laborRate" data-econ="_|rate" value="${state.laborRate || ''}" placeholder="0" inputmode="decimal"/></div>
       <span class="hint" style="margin:0">per hour — leave at 0 to see profit before paying yourself</span>
     </div>
     <table class="kv" data-cell="breakdown">${breakdown()}</table>
-    <div class="hint" style="margin-top:10px">Lumber per flag splits the board cost by how much wood each size uses. Prices per size are remembered for next time.</div>`;
+    <div class="hint" style="margin-top:10px">Lumber per flag splits the board cost by how much wood each size uses${B ? '; bonus flags from offcuts add no lumber cost' : ''}. Prices per size are remembered for next time.</div>`;
 }
 
 function renderPrintOrder(C) {
@@ -1803,6 +1843,9 @@ function init() {
     if (field === 'rate') state.laborRate = v;
     else state.sizeEcon[key] = { ...econ(key), [field]: v };
     commit();
+  });
+  $('profitBody').addEventListener('change', e => {
+    if (e.target.id === 'offcutUse') { state.offcutUse = e.target.value; commit(); }
   });
   $('profitBody').addEventListener('focusout', () => setTimeout(() => { if (!$('profitBody').contains(document.activeElement)) render(); }, 0));
   $('offcutTargetMode').addEventListener('change', e => { state.offcutTargetMode = e.target.value; commit(); });
